@@ -121,9 +121,17 @@ table.cal{width:100%;border-collapse:collapse}table.cal th,table.cal td{padding:
 .rows{list-style:none;margin:0;padding:0}.rw{display:flex;justify-content:space-between;align-items:center;gap:8px 12px;flex-wrap:wrap;padding:12px 0;border-top:1px solid var(--line)}.act{display:flex;gap:6px;flex-wrap:wrap}
 input[type=search]{margin-top:10px}
 @media(max-width:600px){.decs li{grid-template-columns:minmax(0,1fr) auto}.decs .dt{grid-column:1/-1}}
+.chores,.rides,.stock{list-style:none;margin:0;padding:0;display:grid;gap:10px}.chores>li,.rides>li{border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:6px}.chores p,.rides p{margin:0}
+.chores>li.mine{border-color:var(--acc);box-shadow:inset 0 3px 0 var(--acc)}.chores>li.late{background:color-mix(in srgb,var(--neg) 6%,transparent)}.chh,.rh{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline}.you{color:var(--acc)}
+.ord span{white-space:nowrap}.ord span.on{color:var(--ink);font-weight:700;text-decoration:underline}
+.stock{gap:0}.stock li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.stock li.low b{color:var(--neg)}.stock small{display:block}.qty{display:flex;align-items:center;gap:6px}.qty b{min-width:2.2em;text-align:center}
+.tag.bad{background:color-mix(in srgb,var(--neg) 18%,transparent);color:var(--neg)}
+.wl{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px}.wl input{flex:1 1 280px}.wf{display:grid;gap:12px}
+@media(max-width:600px){.stock li{grid-template-columns:minmax(0,1fr) auto}.stock .act{grid-column:1/-1}}
+
 </style></head><body>
 <header><div class="wrap"><div class="top"><h1>La vie du hameau</h1><div class="tr"><span id="newsMount"></span><a href="https://scep-sidi.github.io/comptes-hameau/">Les comptes →</a><a href="https://scep-sidi.github.io/chantier-hameau/">Le chantier →</a><label class="mesel" id="meWrap" hidden>Je suis <select id="me"></select></label></div></div>
-<nav><a href="#repas" data-v="repas">Repas et courses</a><a href="#sejours" data-v="sejours">Séjours</a><a href="#decisions" data-v="decisions">Décisions</a><a href="#documents" data-v="documents">Documents</a><a href="#artisans" data-v="artisans">Artisans</a></nav></div></header>
+<nav><a href="#repas" data-v="repas">Repas et courses</a><a href="#corvees" data-v="corvees">Corvées</a><a href="#stocks" data-v="stocks">Stocks</a><a href="#sejours" data-v="sejours">Séjours</a><a href="#trajets" data-v="trajets">Covoiturage</a><a href="#decisions" data-v="decisions">Décisions</a><a href="#documents" data-v="documents">Documents</a><a href="#artisans" data-v="artisans">Artisans</a><a href="#accueil" data-v="accueil">Accueil invités</a></nav></div></header>
 <p id="status"></p>
 <main class="wrap" id="view"><p class="empty">Chargement…</p></main>
 <button id="fab" hidden>+</button>
@@ -172,7 +180,7 @@ function vRepas(){const days=[...Array(14)].map((_,i)=>addD(today(),i));
  const todo=shop.filter(x=>!x.done).sort((a,b)=>(a.at||0)-(b.at||0)),done=shop.filter(x=>x.done).sort((a,b)=>(b.doneAt||0)-(a.doneAt||0)).slice(0,15);
  h+=`<section><div class="sh"><h2>Liste de courses (${todo.length})</h2><span class="act"><button class="ghost" data-a="shopadd">+ Ajouter</button>${todo.length?'<button class="pri" data-a="shoppay">J’ai fait les courses</button>':''}</span></div>
  <form id="qadd" class="qadd"><input name="q" placeholder="Ajouter vite : pâtes, 2 kg de riz…" aria-label="Article à ajouter" autocomplete="off"><button class="ghost">Ajouter</button></form>
- ${todo.length?`<ul class="shop">${todo.map(x=>`<li><label class="chk"><input type="checkbox" data-a="shopck" data-id="${esc(x.id)}"><span><b>${esc(x.name)}</b>${x.qty?' · '+esc(x.qty):''}<small class="sub"> · ${esc(nm(x.by))}</small></span></label><button class="x" data-a="shopdel" data-id="${esc(x.id)}" aria-label="Retirer ${esc(x.name)}">×</button></li>`).join('')}</ul>`:'<p class="empty">La liste est vide.</p>'}
+ ${todo.length?`<ul class="shop">${todo.map(x=>`<li><label class="chk"><input type="checkbox" data-a="shopck" data-id="${esc(x.id)}"><span><b>${esc(x.name)}</b>${x.qty?' · '+esc(x.qty):''}<small class="sub">${x.auto?' · stock bas':x.by?' · '+esc(nm(x.by)):''}</small></span></label><button class="x" data-a="shopdel" data-id="${esc(x.id)}" aria-label="Retirer ${esc(x.name)}">×</button></li>`).join('')}</ul>`:'<p class="empty">La liste est vide.</p>'}
  <p class="sub">« J’ai fait les courses » coche les articles achetés et ajoute la dépense dans la page Quotidien des comptes, partagée entre tout le monde (ou les personnes que tu choisis).</p>
  ${done.length?`<details><summary class="sub">Achetés récemment (${done.length})</summary><ul class="shop old">${done.map(x=>`<li><span>${esc(x.name)}${x.qty?' · '+esc(x.qty):''}<small class="sub"> · acheté par ${esc(nm(x.buyer))} le ${esc(fd(x.doneDate||''))}</small></span><button class="link" data-a="shopundo" data-id="${esc(x.id)}">Remettre</button></li>`).join('')}</ul></details>`:''}</section>`;
  $('#view').innerHTML=h;
@@ -250,13 +258,108 @@ async function proForm(p){const n=!p;p=p||{trade:TRADES[0]};
  if(!f.name.trim()){toast('Indique le nom');return}const site=f.site.trim();if(site&&!/^https?:\/\//.test(site)){toast('Le site doit commencer par https://');return}
  await ref.set({name:f.name.trim(),trade:f.trade,phone:f.phone.trim(),email:f.email.trim(),address:f.address.trim(),site,rating:+f.rating||0,used:!!(f.used||[]).length,note:f.note.trim(),by:p.by||me||'',at:p.at||Date.now()});toast('Enregistré')}
 
+// ---------- Vague 4 : corvées, stocks, trajets, accueil
+let chores=[],stock=[],rides=[],wData=null,wDirty=false,wLoading=false,remC=false;
+const lotsM=()=>(cfg?.lots||[]).filter(l=>mems().some(m=>m.lot===l.id));
+const lotName=id=>(cfg?.lots||[]).find(l=>l.id===id)?.name||'?';
+const lotMems=id=>mems().filter(m=>m.lot===id).map(m=>m.id);
+const FREQ={1:'Tous les jours',3:'Tous les 3 jours',7:'Chaque semaine',14:'Toutes les 2 semaines',30:'Chaque mois',90:'Tous les 3 mois'};
+const curLot=ch=>{const o=ch.order||[];return o.length?o[(ch.idx||0)%o.length]:''};
+const nxtLot=ch=>{const o=ch.order||[];return o.length?o[((ch.idx||0)+1)%o.length]:''};
+function vCorvees(){const my=mem(me)?.lot,l=[...chores].sort((a,b)=>(a.due||'').localeCompare(b.due||''));
+ let h=`<section><div class="sh"><h2>Corvées tournantes</h2><button class="pri" data-a="chnew">+ Nouvelle corvée</button></div><p class="sub">Chaque corvée passe d’un appartement à l’autre. L’appartement dont c’est le tour reçoit un rappel le jour J ; quand c’est fait, on appuie sur « Fait » et le tour passe au suivant.</p></section>`;
+ h+=`<section>${l.length?`<ul class="chores">${l.map(ch=>{const c=curLot(ch),late=ch.due&&ch.due<today(),mine=c&&c===my;return `<li class="${mine?'mine':''}${late?' late':''}"><div class="chh"><b>${esc(ch.name)}</b><span class="sub">${esc(FREQ[ch.freq]||('Tous les '+ch.freq+' jours'))}</span></div>
+  <p>C’est le tour de <b>${esc(lotName(c))}</b>${mine?' · <b class="you">c’est toi !</b>':''}</p><p class="sub">${ch.due?(late?`<b class="neg">En retard depuis le ${esc(fd(ch.due,{day:'numeric',month:'long'}))}</b>`:`À faire pour le ${esc(Fd(ch.due))}`):''}${ch.last?` · dernière fois : ${esc(lotName(ch.last.lot))} le ${esc(fd(ch.last.date,{day:'numeric',month:'short'}))}`:''} · ensuite : ${esc(lotName(nxtLot(ch)))}</p>${ch.note?`<p class="sub">${esc(ch.note)}</p>`:''}
+  <div class="act"><button class="pri" data-a="chdone" data-id="${esc(ch.id)}">Fait ✓</button><button class="ghost" data-a="chskip" data-id="${esc(ch.id)}">Passer au suivant</button><button class="ghost" data-a="chedit" data-id="${esc(ch.id)}">Modifier</button></div>
+  <p class="sub ord">${(ch.order||[]).map((x,i)=>`<span class="${i===(ch.idx||0)%(ch.order.length)?'on':''}">${esc(lotName(x))}</span>`).join(' → ')}</p></li>`}).join('')}</ul>`:'<p class="empty">Aucune corvée. Ajoute les poubelles, le ménage de la salle commune, le bois…</p>'}</section>`;
+ $('#view').innerHTML=h}
+async function choreForm(ch){const n=!ch;ch=ch||{freq:7,order:lotsM().map(l=>l.id),idx:0,due:today()};const L=lotsM();
+ const f=await formAsk(n?'Nouvelle corvée':'Modifier la corvée',`<label>Corvée<input name="name" maxlength="60" value="${esc(ch.name||'')}" placeholder="Sortir les poubelles"></label><div class="two"><label>Fréquence<select name="freq">${Object.entries(FREQ).map(([k,v])=>`<option value="${k}"${+k===+ch.freq?' selected':''}>${v}</option>`).join('')}</select></label><label>Prochaine fois<input name="due" type="date" value="${esc(ch.due||today())}"></label></div>
+ <fieldset><legend>Appartements qui participent (dans l’ordre du tour)</legend><div class="chips">${L.map(l=>`<label><input type="checkbox" name="ord" value="${esc(l.id)}"${(ch.order||[]).includes(l.id)?' checked':''}>${esc(l.name)}</label>`).join('')}</div></fieldset>
+ <label>C’est au tour de<select name="cur">${L.map(l=>`<option value="${esc(l.id)}"${l.id===curLot(ch)?' selected':''}>${esc(l.name)}</option>`).join('')}</select></label><label>Précisions<input name="note" maxlength="140" value="${esc(ch.note||'')}" placeholder="Ramassage le mardi matin"></label>${n?'':'<label class="chk"><input type="checkbox" name="rm" value="1">Supprimer cette corvée</label>'}`,n?'Créer':'Enregistrer');
+ if(!f)return;const ref=db.collection('vh_chores').doc(ch.id||nid());if(f.rm?.length){if(await ask('Supprimer la corvée ?',`<p>« ${esc(ch.name)} » sera supprimée.</p>`,'Supprimer'))await ref.delete();return}
+ const ord=L.map(l=>l.id).filter(id=>(f.ord||[]).includes(id));if(!f.name.trim()||!ord.length){toast('Il faut un nom et au moins un appartement');return}
+ const ix=Math.max(0,ord.indexOf(f.cur));await ref.set({...strip(ch),name:f.name.trim(),freq:+f.freq||7,due:f.due||today(),order:ord,idx:ix,note:f.note.trim(),remind:ch.due===f.due?ch.remind||'':'',by:ch.by||me||''});toast('Corvée enregistrée')}
+async function choreRemind(){if(remC||!cfg)return;remC=true;for(const ch of chores){if(!ch.due||ch.due>today()||ch.remind===ch.due)continue;const c=curLot(ch);if(!c)continue;
+ window.HameauNews?.log({group:'Corvées',text:`C’est votre tour : ${ch.name} (${lotName(c)})${ch.due<today()?` · en retard depuis le ${fd(ch.due,{day:'numeric',month:'long'})}`:''}`,url:'/vie-hameau/#corvees',to:lotMems(c),by:''});
+ await db.collection('vh_chores').doc(ch.id).set({...strip(ch),remind:ch.due})}}
+
+const SCATS=['Cuisine','Entretien','Chauffage','Salle de bain','Bricolage','Autre'];
+const low=s=>(+s.qty||0)<=(+s.min||0);
+function vStocks(){const l=[...stock].sort((a,b)=>(low(b)-low(a))||(a.name||'').localeCompare(b.name||'','fr')),nl=l.filter(low).length;
+ let h=`<section><div class="sh"><h2>Stocks du hameau</h2><button class="pri" data-a="stnew">+ Ajouter un article</button></div><p class="sub">Quand un article passe sous son seuil, il est ajouté tout seul à la liste de courses et tout le monde est prévenu.${nl?` <b class="neg">${nl} article${nl>1?'s':''} à racheter.</b>`:''}</p></section>`;
+ const cats=SCATS.filter(c=>l.some(s=>(s.cat||'Autre')===c));
+ h+=cats.length?cats.map(c=>`<section><h2>${esc(c)}</h2><ul class="stock">${l.filter(s=>(s.cat||'Autre')===c).map(s=>`<li class="${low(s)?'low':''}"><span><b>${esc(s.name)}</b>${low(s)?' <span class="tag bad">à racheter</span>':''}<small class="sub">seuil : ${esc(s.min||0)} ${esc(s.unit||'')}${s.note?' · '+esc(s.note):''}</small></span><span class="qty"><button class="mini" data-a="st-" data-id="${esc(s.id)}" aria-label="Moins de ${esc(s.name)}">−</button><b class="num">${esc(s.qty||0)}</b> <small>${esc(s.unit||'')}</small><button class="mini" data-a="st+" data-id="${esc(s.id)}" aria-label="Plus de ${esc(s.name)}">+</button></span><span class="act"><button class="ghost" data-a="stset" data-id="${esc(s.id)}">Racheté</button><button class="ghost" data-a="stedit" data-id="${esc(s.id)}">Modifier</button></span></li>`).join('')}</ul></section>`).join(''):'<section><p class="empty">Aucun article suivi. Ajoute le bois, le gaz, le PQ, le liquide vaisselle…</p></section>';
+ $('#view').innerHTML=h}
+async function stockForm(s){const n=!s;s=s||{cat:'Cuisine',qty:1,min:1,unit:''};
+ const f=await formAsk(n?'Suivre un article':'Modifier',`<div class="two"><label>Article<input name="name" maxlength="60" value="${esc(s.name||'')}" placeholder="Bouteilles de gaz"></label><label>Catégorie<select name="cat">${SCATS.map(c=>`<option${c===s.cat?' selected':''}>${c}</option>`).join('')}</select></label></div>
+ <div class="two"><label>Quantité actuelle<input name="qty" type="number" min="0" step="any" value="${esc(s.qty??0)}"></label><label>Unité<input name="unit" maxlength="20" value="${esc(s.unit||'')}" placeholder="bouteilles, stères, rouleaux…"></label></div>
+ <div class="two"><label>Racheter quand il en reste<input name="min" type="number" min="0" step="any" value="${esc(s.min??1)}"></label><label>Note<input name="note" maxlength="100" value="${esc(s.note||'')}" placeholder="Butane 13 kg, chez Intermarché"></label></div>${n?'':'<label class="chk"><input type="checkbox" name="rm" value="1">Ne plus suivre cet article</label>'}`,n?'Ajouter':'Enregistrer');
+ if(!f)return;const ref=db.collection('vh_stock').doc(s.id||nid());if(f.rm?.length){await ref.delete();return}if(!f.name.trim()){toast('Indique l’article');return}
+ await setStock({...s,name:f.name.trim(),cat:f.cat,qty:Math.max(0,+f.qty||0),unit:f.unit.trim(),min:Math.max(0,+f.min||0),note:f.note.trim()},ref.id)}
+async function setStock(s,id){const d={...s};delete d.id;await db.collection('vh_stock').doc(id).set(d);
+ if(low(d)&&!shop.some(x=>!x.done&&(x.stock===id||(x.name||'').toLowerCase()===d.name.toLowerCase())))await db.collection('vh_shop').doc(nid()).set({name:d.name,qty:'',by:'',at:Date.now(),done:false,stock:id,auto:true})}
+
+function vTrajets(){const up=rides.filter(r=>r.date>=today()).sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')));
+ let h=`<section><div class="sh"><h2>Covoiturage</h2><button class="pri" data-a="rdnew">+ Je propose un trajet</button></div><p class="sub">Tu montes au hameau ou tu en redescends en voiture ? Propose tes places ; les autres s’inscrivent et tu es prévenu.</p></section>`;
+ h+=`<section>${up.length?`<ul class="rides">${up.map(r=>{const p=r.pass||[],left=(+r.seats||0)-p.length,inR=p.includes(me),drv=r.driver===me;return `<li><div class="rh"><b>${r.dir==='retour'?`Le hameau → ${esc(r.city)}`:`${esc(r.city)} → le hameau`}</b><span class="sub">${esc(Fd(r.date))}${r.time?' à '+esc(r.time.replace(':','h')):''}</span></div>
+  <p>🚗 ${esc(nm(r.driver))} · <b>${left>0?`${left} place${left>1?'s':''} libre${left>1?'s':''}`:'complet'}</b>${p.length?` · avec ${esc(names(p))}`:''}</p>${r.note?`<p class="sub">${esc(r.note)}</p>`:''}
+  <div class="act">${drv?`<button class="ghost" data-a="rdedit" data-id="${esc(r.id)}">Modifier</button>`:mem(me)?(inR?`<button class="ghost" data-a="rdleave" data-id="${esc(r.id)}">Je ne viens plus</button>`:left>0?`<button class="pri" data-a="rdjoin" data-id="${esc(r.id)}">Je monte</button>`:''):''}</div></li>`}).join('')}</ul>`:'<p class="empty">Aucun trajet prévu.</p>'}</section>`;
+ $('#view').innerHTML=h}
+async function rideForm(r){const n=!r;r=r||{dir:'aller',date:today(),seats:3,driver:me};
+ const f=await formAsk(n?'Proposer un trajet':'Modifier le trajet',`<div class="two"><label>Sens<select name="dir"><option value="aller">Je monte au hameau</option><option value="retour"${r.dir==='retour'?' selected':''}>Je redescends du hameau</option></select></label><label>Ville (départ ou arrivée)<input name="city" maxlength="60" value="${esc(r.city||'')}" placeholder="Montpellier"></label></div>
+ <div class="two"><label>Date<input name="date" type="date" value="${esc(r.date)}"></label><label>Heure (environ)<input name="time" type="time" value="${esc(r.time||'')}"></label></div>
+ <div class="two"><label>Places libres<input name="seats" type="number" min="1" max="8" value="${esc(r.seats)}"></label><label>Conducteur<select name="driver">${memOpts(r.driver)}</select></label></div>
+ <label>Précisions<input name="note" maxlength="140" value="${esc(r.note||'')}" placeholder="RDV gare Saint-Roch, coffre plein"></label>${n?'':'<label class="chk"><input type="checkbox" name="rm" value="1">Annuler ce trajet</label>'}`,n?'Proposer':'Enregistrer');
+ if(!f)return;const ref=db.collection('vh_rides').doc(r.id||nid());if(f.rm?.length){if(await ask('Annuler le trajet ?','<p>Les passagers inscrits ne seront plus dessus.</p>','Annuler le trajet'))await ref.delete();return}
+ if(!f.city.trim()||!f.date){toast('Indique la ville et la date');return}
+ await ref.set({...strip(r),dir:f.dir,city:f.city.trim(),date:f.date,time:f.time,seats:Math.max(1,parseInt(f.seats)||1),driver:f.driver,note:f.note.trim(),pass:r.pass||[],by:r.by||me||''});toast('Trajet enregistré')}
+
+const WF=[['titre','Titre','Bienvenue au hameau !',1],['intro','Mot d’accueil','Quelques mots pour vos invités…',3],['venir','Comment venir','Depuis Saint-Jean-du-Gard, prendre la D907…',4],['maps','Lien Google Maps','https://maps.app.goo.gl/…',1],['dormir','Où dormir','Chambre d’amis au-dessus de la salle commune…',3],['regles','Règles de la maison','On trie les déchets, pas de bruit après 23 h…',4],['apporter','Quoi apporter','Draps, chaussures de marche, lampe frontale…',3],['wifi','Wi-Fi','Réseau : … / mot de passe : …',2],['contacts','Contacts','Alexandre : 06 …',3],['pratique','Infos pratiques','Boulangerie, médecin, épicerie…',4]];
+const wTok=()=>vconf.welcome||'';
+async function wLoad(){if(wLoading)return;wLoading=true;try{if(wTok()){const {data}=await sb.from('welcome').select('data').eq('id',wTok()).maybeSingle();wData=data?.data||{}}else wData={}}catch(_){wData={}}wLoading=false;wDirty=false;if(view==='accueil')render()}
+function vAccueil(){if(wData===null){$('#view').innerHTML='<p class="empty">Chargement…</p>';wLoad();return}const link=wTok()?location.origin+'/vie-hameau/accueil.html#'+wTok():'';
+ $('#view').innerHTML=`<section><h2>Fiche d’accueil des invités</h2><p class="sub">Une page à envoyer à vos invités : comment venir, où dormir, règles de la maison… Elle s’ouvre <b>sans compte</b>, avec un lien secret. Toute personne qui a le lien peut la lire : n’y mettez <b>pas</b> les codes de la porte ni d’infos sensibles.</p>
+ ${link?`<div class="wl"><input readonly value="${esc(link)}" aria-label="Lien de la fiche"><span class="act"><button class="ghost" data-a="wcopy">Copier le lien</button><a class="ghost btn" href="${esc(link)}" target="_blank" rel="noopener">Voir la page</a><button class="ghost" data-a="wnew">Changer le lien</button></span></div>`:'<p class="sub">Le lien sera créé au premier enregistrement.</p>'}</section>
+ <section><form id="wf" class="wf">${WF.map(([k,l,ph,r])=>`<label>${l}${r>1?`<textarea name="${k}" rows="${r}" placeholder="${esc(ph)}">${esc(wData[k]||'')}</textarea>`:`<input name="${k}" value="${esc(wData[k]||'')}" placeholder="${esc(ph)}">`}</label>`).join('')}<div class="btns" style="justify-content:flex-start"><button class="pri">Enregistrer la fiche</button><span class="sub" id="wst">${wData.updated?'Dernière mise à jour le '+esc(fd(wData.updated,{day:'numeric',month:'long',year:'numeric'}))+(wData.by?' par '+esc(nm(wData.by)):''):''}</span></div></form></section>`;
+ const fm=$('#wf');fm.addEventListener('input',()=>{wDirty=true;$('#wst').textContent='Modifications non enregistrées'});
+ fm.addEventListener('submit',async e=>{e.preventDefault();const d={};for(const [k] of WF)d[k]=fm.elements[k].value.trim();if(d.maps&&!/^https:\/\//.test(d.maps)){toast('Le lien Maps doit commencer par https://');return}
+  d.updated=today();d.by=me||'';try{let t=wTok();if(!t){t=[...crypto.getRandomValues(new Uint8Array(18))].map(b=>b.toString(36).padStart(2,'0')).join('');}
+   const {error}=await sb.from('welcome').upsert({id:t,data:d,updated_at:new Date().toISOString()});if(error)throw error;if(!wTok())await db.doc('vh_conf/main').set({...vconf,welcome:t});wData=d;wDirty=false;toast('Fiche enregistrée');render()}catch(x){toast(msg(x))}})}
+async function wNewLink(){if(!await ask('Changer le lien ?','<p>L’ancien lien ne marchera plus. Il faudra renvoyer le nouveau à vos invités.</p>','Changer le lien'))return;
+ const old=wTok(),t=[...crypto.getRandomValues(new Uint8Array(18))].map(b=>b.toString(36).padStart(2,'0')).join('');const {error}=await sb.from('welcome').upsert({id:t,data:wData||{},updated_at:new Date().toISOString()});if(error)throw error;
+ await db.doc('vh_conf/main').set({...vconf,welcome:t});if(old)await sb.from('welcome').delete().eq('id',old);toast('Nouveau lien créé')}
+
+async function clickB(a,el){const id=el.dataset.id;
+ if(a==='chnew')return choreForm(null);if(a==='chedit')return choreForm(chores.find(x=>x.id===id));
+ if(a==='chdone'||a==='chskip'){const ch=chores.find(x=>x.id===id),c=curLot(ch);const d={...strip(ch),idx:(ch.idx||0)+1};if(a==='chdone'){d.last={lot:c,by:me||'',date:today()};d.due=addD(today(),+ch.freq||7);d.remind=''}return db.collection('vh_chores').doc(id).set(d)}
+ if(a==='stnew')return stockForm(null);if(a==='stedit')return stockForm(stock.find(x=>x.id===id));
+ if(a==='st+'||a==='st-'){const s=stock.find(x=>x.id===id);return setStock({...s,qty:Math.max(0,(+s.qty||0)+(a==='st+'?1:-1))},id)}
+ if(a==='stset'){const s=stock.find(x=>x.id===id);const f=await formAsk('Racheté : '+s.name,`<label>Quantité maintenant (${esc(s.unit||'')})<input name="q" type="number" min="0" step="any" value="${esc(Math.max(+s.qty||0,(+s.min||0)+1))}"></label>`,'Enregistrer');if(!f)return;return setStock({...s,qty:Math.max(0,+f.q||0)},id)}
+ if(a==='rdnew')return rideForm(null);if(a==='rdedit')return rideForm(rides.find(x=>x.id===id));
+ if(a==='rdjoin'||a==='rdleave'){const r=rides.find(x=>x.id===id);if(!mem(me))return toast('Choisis ton prénom en haut');const p=new Set(r.pass||[]);if(a==='rdjoin'){if(p.size>=(+r.seats||0))return toast('Plus de place');p.add(me)}else p.delete(me);return db.collection('vh_rides').doc(id).set({...strip(r),pass:[...p]})}
+ if(a==='wcopy'){try{await navigator.clipboard.writeText(location.origin+'/vie-hameau/accueil.html#'+wTok());toast('Lien copié')}catch(_){toast('Sélectionne le lien et copie-le')}return}
+ if(a==='wnew')return wNewLink()}
+const W4=new Set(['chnew','chedit','chdone','chskip','stnew','stedit','st+','st-','stset','rdnew','rdedit','rdjoin','rdleave','wcopy','wnew']);
+function descr4(c,p,n){const who=mem(me)?nm(me):'Quelqu’un',U='/vie-hameau/#';
+ if(c==='vh_chores'&&n){if(!p)return {group:'Corvées',text:`${who} a créé la corvée « ${n.name} » (${(FREQ[n.freq]||'').toLowerCase()}) · premier tour : ${lotName(curLot(n))}`,url:U+'corvees'};
+  if(JSON.stringify(n.last)!==JSON.stringify(p.last)&&n.last)return {group:'Corvées',text:`${lotName(n.last.lot)} a fait « ${n.name} » ✓ · prochain tour : ${lotName(curLot(n))} (${fd(n.due,{weekday:'long',day:'numeric',month:'long'})})`,url:U+'corvees'};
+  if((n.idx||0)!==(p.idx||0))return {group:'Corvées',text:`« ${n.name} » passe au tour de ${lotName(curLot(n))}`,url:U+'corvees',to:lotMems(curLot(n))};return null}
+ if(c==='vh_stock'&&n&&low(n)&&(!p||!low(p)))return {group:'Stocks',text:`Stock bas : ${n.name} (il reste ${n.qty} ${n.unit||''}) → ajouté à la liste de courses`,url:U+'stocks'};
+ if(c==='vh_rides'&&n){const when=`${fd(n.date,{weekday:'long',day:'numeric',month:'long'})}${n.time?' à '+n.time.replace(':','h'):''}`;
+  if(!p)return {group:'Covoiturage',text:`${nm(n.driver)} ${n.dir==='retour'?'redescend du hameau vers '+n.city:'monte au hameau depuis '+n.city} ${when} · ${n.seats} place${n.seats>1?'s':''} libre${n.seats>1?'s':''}`,url:U+'trajets'};
+  const add=(n.pass||[]).filter(x=>!(p.pass||[]).includes(x)),rm=(p.pass||[]).filter(x=>!(n.pass||[]).includes(x));
+  if(add.length)return {group:'Covoiturage',text:`${names(add)} monte avec toi (${n.city}, ${when})`,url:U+'trajets',to:[n.driver]};
+  if(rm.length)return {group:'Covoiturage',text:`${names(rm)} ne vient plus dans ta voiture (${n.city}, ${when})`,url:U+'trajets',to:[n.driver]};return null}
+ return null}
+
 // ---------- Rendu, clics
 function render(){$$('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===view));
- const fl={repas:'+ Courses',sejours:'+ Séjour',decisions:'+ Décision',documents:'+ Document',artisans:'+ Artisan'}[view];$('#fab').hidden=!fl||!db;if(fl)$('#fab').textContent=fl;
+ const fl={repas:'+ Courses',sejours:'+ Séjour',decisions:'+ Décision',documents:'+ Document',artisans:'+ Artisan',corvees:'+ Corvée',stocks:'+ Article',trajets:'+ Trajet'}[view];$('#fab').hidden=!fl||!db;if(fl)$('#fab').textContent=fl;
  if(!loaded){$('#view').innerHTML='<p class="empty">Chargement…</p>';return}if(!db)return;
- if($('#cf').open)return;
- ({repas:vRepas,sejours:vSejours,decisions:vDecisions,documents:vDocs,artisans:vPros})[view]()}
-$('#fab').onclick=()=>{const f={repas:()=>clickA('shopadd'),sejours:()=>stayForm(null),decisions:()=>clickA('decnew'),documents:()=>docForm(null),artisans:()=>proForm(null)}[view];f&&Promise.resolve(f()).catch(x=>toast(msg(x)))};
+ if($('#cf').open)return;if(view==='accueil'&&wDirty&&$('#wf'))return;
+ ({repas:vRepas,sejours:vSejours,decisions:vDecisions,documents:vDocs,artisans:vPros,corvees:vCorvees,stocks:vStocks,trajets:vTrajets,accueil:vAccueil})[view]()}
+$('#fab').onclick=()=>{const f={repas:()=>clickA('shopadd'),sejours:()=>stayForm(null),decisions:()=>clickA('decnew'),documents:()=>docForm(null),artisans:()=>proForm(null),corvees:()=>choreForm(null),stocks:()=>stockForm(null),trajets:()=>rideForm(null)}[view];f&&Promise.resolve(f()).catch(x=>toast(msg(x)))};
 async function clickA(a,el={dataset:{}}){const id=el.dataset.id,d=el.dataset.d;
  if(a==='cook'){if(!mem(me))return toast('Choisis ton prénom en haut');const m=meals.find(x=>x.id===d)||{cook:[],menu:''},c=new Set(m.cook||[]);c.has(me)?c.delete(me):c.add(me);return db.collection('vh_meals').doc(d).set({...strip(m),date:d,cook:[...c]})}
  if(a==='menu'){const m=meals.find(x=>x.id===d)||{cook:[],menu:''};const f=await formAsk('Repas du '+fd(d,{weekday:'long',day:'numeric',month:'long'}),`<fieldset><legend>Qui cuisine</legend>${chips('cook',m.cook)}</fieldset><label>Menu<input name="menu" maxlength="120" value="${esc(m.menu||'')}" placeholder="Lasagnes, salade"></label>`,'Enregistrer');if(!f)return;return db.collection('vh_meals').doc(d).set({...strip(m),date:d,cook:f.cook||[],menu:f.menu.trim()})}
@@ -277,15 +380,15 @@ async function clickA(a,el={dataset:{}}){const id=el.dataset.id,d=el.dataset.d;
  if(a==='pronew')return proForm(null);
  if(a==='proedit')return proForm(pros.find(x=>x.id===id));
  if(a==='logout'){await sb.auth.signOut();location.reload()}}
-document.addEventListener('click',async ev=>{if(ev.target.closest('a'))return;const el=ev.target.closest('[data-a]');if(!el||!db)return;try{await clickA(el.dataset.a,el)}catch(x){toast(msg(x))}});
+document.addEventListener('click',async ev=>{if(ev.target.closest('a'))return;const el=ev.target.closest('[data-a]');if(!el||!db)return;try{await (W4.has(el.dataset.a)?clickB:clickA)(el.dataset.a,el)}catch(x){toast(msg(x))}});
 function fillMe(){const s=$('#me');$('#meWrap').hidden=!cfg;if(!cfg)return;s.innerHTML='<option value="">—</option>'+mems().map(m=>`<option value="${esc(m.id)}"${m.id===me?' selected':''}>${esc(m.name)}</option>`).join('')}
 $('#me').addEventListener('change',e=>{me=e.target.value;try{localStorage.setItem('hameau-me',me)}catch(_){}render()});
-function route(){const h=location.hash.slice(1);view=['repas','sejours','decisions','documents','artisans'].includes(h)?h:'repas';render()}
+function route(){const h=location.hash.slice(1);view=['repas','corvees','stocks','sejours','trajets','decisions','documents','artisans','accueil'].includes(h)?h:'repas';render()}
 addEventListener('hashchange',route);route();
 
 const CFG=window.HAMEAU||{};
 sb=window.supabase&&/^https:/.test(CFG.url||'')?window.supabase.createClient(CFG.url,CFG.key):null;
-const act=(c,p,n)=>{try{const e=descr(c,p,n);if(e&&e.text)window.HameauNews?.log(e)}catch(x){console.error(x)}};
+const act=(c,p,n)=>{try{const e=descr(c,p,n)||descr4(c,p,n);if(e&&e.text)window.HameauNews?.log(e)}catch(x){console.error(x)}};
 function descr(c,p,n){const who=mem(me)?nm(me):'Quelqu’un',U='/vie-hameau/#';
  if(c==='vh_meals'&&n){const a=(n.cook||[]).filter(x=>!(p?.cook||[]).includes(x));if(a.length)return {group:'Repas',text:`${names(a)} cuisine ${fd(n.date,{weekday:'long',day:'numeric',month:'long'})}${n.menu?' : '+n.menu:''}`,url:U+'repas'};return null}
  if(c==='expenses'&&n&&!p)return {group:'Dépenses',text:`${nm(n.payer)} a fait les courses : ${eur(n.amount)} (quotidien)`,url:'/comptes-hameau/#quotidien'};
@@ -299,13 +402,26 @@ function makeDb(){const L=[],cache={},loading={};
  const snapDoc=(c,id)=>{const d=cache[c]?.get(id);return {id,exists:!!d,data:()=>d}};
  const snapCol=c=>({docs:[...(cache[c]||new Map())].map(([id,d])=>({id,exists:true,data:()=>d}))});
  const emit=c=>{for(const l of L)if(l.c===c)try{l.cb(l.id?snapDoc(c,l.id):snapCol(c))}catch(e){console.error(e)}};
- const load=c=>loading[c]??=sb.from('kv').select('id,data').eq('coll',c).then(({data,error})=>{if(error)throw error;cache[c]=new Map(data.map(r=>[r.id,r.data]));emit(c)});
+ const LS='hameau-kv-',QK='hameau-q',isNet=e=>!navigator.onLine||/fetch|network|Failed|Load failed/i.test(e?.message||'');
+ let Q=[];try{Q=JSON.parse(localStorage.getItem(QK)||'[]')}catch(_){}
+ const offMsg=()=>{let el=document.getElementById('hOff');const off=!navigator.onLine,n=Q.length;if(!off&&!n){if(el)el.remove();return}
+  if(!el){el=document.createElement('div');el.id='hOff';el.setAttribute('role','status');el.style.cssText='position:fixed;left:12px;bottom:20px;z-index:40;background:#2f3d45;color:#fff;border-radius:999px;padding:10px 16px;font:600 14px Inter,system-ui,sans-serif;box-shadow:0 6px 20px rgba(0,0,0,.25);max-width:calc(100vw - 140px)';document.body.appendChild(el)}
+  el.textContent=off?`Hors connexion${n?` · ${n} modification${n>1?'s':''} en attente`:' · tes modifications seront envoyées au retour du réseau'}`:`Envoi de ${n} modification${n>1?'s':''}…`};
+ const saveQ=()=>{try{localStorage.setItem(QK,JSON.stringify(Q))}catch(_){}offMsg()};
+ const saveL=c=>{try{localStorage.setItem(LS+c,JSON.stringify([...(cache[c]||[])]))}catch(_){}};
+ const fromL=c=>{try{const v=localStorage.getItem(LS+c);return v?new Map(JSON.parse(v)):null}catch(_){return null}};
+ const applyQ=c=>{for(const q of Q)if(q.c===c){(cache[c]??=new Map());q.op==='set'?cache[c].set(q.id,q.d):cache[c].delete(q.id)}};
+ let flushing=false;const flush=async()=>{if(flushing||!Q.length||!navigator.onLine)return;flushing=true;offMsg();try{while(Q.length){const q=Q[0];const r=q.op==='set'?await sb.from('kv').upsert({coll:q.c,id:q.id,data:q.d,updated_at:new Date().toISOString()}):await sb.from('kv').delete().eq('coll',q.c).eq('id',q.id);
+  if(r.error&&isNet(r.error))break;if(r.error)console.error(r.error);Q.shift();saveQ();if(!r.error)try{act(q.c,q.prev,q.op==='set'?q.d:null,q.id)}catch(_){}}}finally{flushing=false;offMsg()}};
+ addEventListener('online',()=>{flush().then(()=>reload())});addEventListener('offline',offMsg);setTimeout(()=>{offMsg();flush()},1500);
+ const load=c=>loading[c]??=(async()=>{if(!cache[c]){const m=fromL(c);if(m){cache[c]=m;applyQ(c);emit(c)}}const {data,error}=await sb.from('kv').select('id,data').eq('coll',c);
+  if(error){if(cache[c]&&isNet(error)){delete loading[c];return}throw error}cache[c]=new Map(data.map(r=>[r.id,r.data]));applyQ(c);saveL(c);emit(c)})();
  const reload=()=>{for(const c in loading){delete loading[c];load(c).catch(()=>{})}};
  sb.channel('kv-vie').on('postgres_changes',{event:'*',schema:'public',table:'kv'},p=>{const r=p.eventType==='DELETE'?p.old:p.new;const c=r?.coll;if(!c||!cache[c])return reload();if(p.eventType==='DELETE')cache[c].delete(r.id);else cache[c].set(r.id,r.data);emit(c)}).subscribe();
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)reload()});setInterval(()=>{if(!document.hidden)reload()},60000);
  const ref=(c,id)=>({id,
-  async set(d){const prev=cache[c]?.get(id);const {error}=await sb.from('kv').upsert({coll:c,id,data:d,updated_at:new Date().toISOString()});if(error)throw error;(cache[c]??=new Map()).set(id,d);emit(c);act(c,prev,d)},
-  async delete(){const prev=cache[c]?.get(id);const {error}=await sb.from('kv').delete().eq('coll',c).eq('id',id);if(error)throw error;cache[c]?.delete(id);emit(c);act(c,prev,null)},
+  async set(d){const prev=cache[c]?.get(id);const {error}=await sb.from('kv').upsert({coll:c,id,data:d,updated_at:new Date().toISOString()});if(error){if(!isNet(error))throw error;Q.push({op:'set',c,id,d,prev:prev??null,t:Date.now()});saveQ()}(cache[c]??=new Map()).set(id,d);saveL(c);emit(c);if(!error)act(c,prev,d)},
+  async delete(){const prev=cache[c]?.get(id);const {error}=await sb.from('kv').delete().eq('coll',c).eq('id',id);if(error){if(!isNet(error))throw error;Q.push({op:'del',c,id,prev:prev??null,t:Date.now()});saveQ()}cache[c]?.delete(id);saveL(c);emit(c);if(!error)act(c,prev,null)},
   onSnapshot(cb,err){L.push({c,id,cb});if(cache[c])cb(snapDoc(c,id));else load(c).catch(e=>err&&err(e))}});
  return {doc:p=>{const [c,i]=p.split('/');return ref(c,i)},collection:c=>({doc:i=>ref(c,i||crypto.randomUUID()),onSnapshot(cb,err){L.push({c,id:null,cb});if(cache[c])cb(snapCol(c));else load(c).catch(e=>err&&err(e))}})}}
 
@@ -322,7 +438,7 @@ function loginView(note){$('#fab').hidden=true;$('#meWrap').hidden=true;
 let started=false;
 async function start(session){if(started)return;started=true;
  const timer=setTimeout(()=>{if(!loaded)status('Le site ne répond pas encore… vérifie ta connexion.')},10000);
- const {data:ok,error}=await sb.rpc('is_member');
+ let {data:ok,error}=await sb.rpc('is_member');if(error&&(!navigator.onLine||/fetch|network|Failed/i.test(error.message||''))&&localStorage.getItem('hameau-kv-config')){ok=true;error=null}
  if(error||!ok){clearTimeout(timer);loaded=true;loginView(error?'Impossible de joindre la base de données.':`L’adresse ${session.user.email} n’est pas encore dans la liste de la copro. Demande à Alexandre de l’ajouter.`);$('#view').insertAdjacentHTML('beforeend','<section><button class="ghost" data-a="logout">Se déconnecter</button></section>');return}
  db=makeDb();const email=(session.user.email||'').toLowerCase();
  db.doc('config/main').onSnapshot(s=>{cfg=s.exists?s.data():null;loaded=true;clearTimeout(timer);status('');
@@ -330,11 +446,12 @@ async function start(session){if(started)return;started=true;
   fillMe();render();window.HameauNews?.init({sb,app:'vie',getMe:()=>me,mount:'#newsMount'})},e=>{loaded=true;clearTimeout(timer);status('Impossible de charger : '+msg(e));render()});
  const sub=(c,set)=>db.collection(c).onSnapshot(s=>{set(s.docs.map(d=>({id:d.id,...d.data()})));render()},e=>status('Impossible de charger : '+msg(e)));
  sub('vh_meals',v=>meals=v);sub('vh_shop',v=>shop=v);sub('vh_stays',v=>stays=v);sub('vh_dec',v=>decs=v);sub('vh_docs',v=>docs=v);sub('vh_pros',v=>pros=v);
+ sub('vh_chores',v=>{chores=v;setTimeout(choreRemind,2500)});sub('vh_stock',v=>stock=v);sub('vh_rides',v=>rides=v);
  sub('ch_dispo',v=>dispo=v);sub('ch_meet',v=>meets=v);sub('votes',v=>votes=v);sub('vote_ans',v=>vans=v);
  db.doc('vh_conf/main').onSnapshot(s=>{vconf=s.exists?s.data():{};render()},()=>{})}
 
 if(!sb){loaded=true;$('#view').innerHTML='<section><h2>Site pas encore branché</h2><p>Renseigne l’adresse et la clé Supabase dans <code>config.js</code>.</p></section>'}
-else{sb.auth.getSession().then(({data})=>{if(data.session)start(data.session);else{loaded=true;loginView()}});
+else{sb.auth.getSession().then(({data})=>{const off=navigator.onLine?null:(()=>{try{return JSON.parse(localStorage.getItem('sb-bljjmphaslbsckduyjgo-auth-token')||'null')}catch(_){return null}})();if(data.session||off?.user)start(data.session||off);else{loaded=true;loginView()}});
  sb.auth.onAuthStateChange((ev,session)=>{if(ev==='SIGNED_IN'&&session)start(session)})}
 }
 </script>
