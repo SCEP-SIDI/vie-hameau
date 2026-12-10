@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Bienvenue au hameau</title><meta name="robots" content="noindex,nofollow"><meta name="referrer" content="no-referrer">
+<link rel="icon" href="/icon.svg"><meta name="theme-color" content="#2f3d45">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#121619);--ink:light-dark(#1b2226,#e9edef);--mute:light-dark(#5b6870,#9cabb2);--line:light-dark(#e1e6e9,#2a3338);--soft:light-dark(#f6f3ee,#1b2227);--acc:#e8893a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.6 Inter,system-ui,sans-serif}
+header{background:#2f3d45;color:#fff;padding:40px 20px 34px}header div,main{max-width:720px;margin:0 auto}
+h1{font:800 clamp(30px,7vw,46px)/1.05 system-ui,sans-serif;margin:0 0 10px}header p{margin:0;opacity:.9;white-space:pre-line}
+main{padding:10px 20px 60px}section{padding:22px 0;border-bottom:1px solid var(--line)}section:last-child{border:0}
+h2{font:700 20px/1.2 system-ui,sans-serif;margin:0 0 8px;display:flex;gap:10px;align-items:center}h2 span{font-size:22px}
+.t{white-space:pre-line;margin:0}a{color:inherit}.btn{display:inline-block;margin-top:10px;background:var(--acc);color:#2a1405;text-decoration:none;font-weight:700;padding:12px 18px;border-radius:10px}
+.wifi{background:var(--soft);border-radius:12px;padding:12px 16px;font-family:ui-monospace,monospace}.mute{color:var(--mute)}footer{color:var(--mute);font-size:14px;text-align:center;padding:20px}
+</style></head><body>
+<header><div><h1 id="ti">Bienvenue au hameau</h1><p id="in"></p></div></header>
+<main id="m"><p class="mute">Chargement…</p></main>
+<footer id="ft"></footer>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.min.js"></script>
+<script src="config.js"></script>
+<script>
+(async()=>{const $=s=>document.querySelector(s),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const link=t=>esc(t).replace(/https:\/\/[^\s<]+/g,u=>`<a href="${u}" target="_blank" rel="noopener">${u}</a>`).replace(/(?:\+33|0)[1-9](?:[ .-]?\d{2}){4}/g,p=>`<a href="tel:${p.replace(/[^\d+]/g,'')}">${p}</a>`);
+ const k=location.hash.slice(1),C=window.HAMEAU||{};
+ if(!k||!window.supabase){$('#m').innerHTML='<p>Ce lien n’est pas complet. Demande le bon lien à la personne qui t’invite.</p>';return}
+ const sb=window.supabase.createClient(C.url,C.key,{auth:{persistSession:false}});const {data,error}=await sb.rpc('get_welcome',{k});
+ if(error||!data){$('#m').innerHTML='<p>Ce lien ne marche plus. Demande le nouveau lien à la personne qui t’invite.</p>';return}
+ const d=data;if(d.titre){$('#ti').textContent=d.titre;document.title=d.titre}$('#in').textContent=d.intro||'';
+ const S=[['venir','🚗','Comment venir'],['dormir','🛏️','Où dormir'],['regles','🏡','Règles de la maison'],['apporter','🎒','Quoi apporter'],['wifi','📶','Wi-Fi'],['contacts','📞','Contacts'],['pratique','🧭','Infos pratiques']];
+ $('#m').innerHTML=S.filter(([x])=>d[x]||(x==='venir'&&d.maps)).map(([x,i,t])=>`<section><h2><span aria-hidden="true">${i}</span>${t}</h2>${x==='wifi'?`<p class="t wifi">${esc(d.wifi)}</p>`:`<p class="t">${link(d[x]||'')}</p>`}${x==='venir'&&/^https:\/\//.test(d.maps||'')?`<a class="btn" href="${esc(d.maps)}" target="_blank" rel="noopener">Ouvrir l’itinéraire</a>`:''}</section>`).join('')||'<p class="mute">La fiche est encore vide.</p>';
+ if(d.updated)$('#ft').textContent='Mis à jour le '+new Date(d.updated).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'})})();
+</script></body></html>
