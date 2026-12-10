@@ -289,6 +289,7 @@ const act=(c,p,n)=>{try{const e=descr(c,p,n);if(e&&e.text)window.HameauNews?.log
 function descr(c,p,n){const who=mem(me)?nm(me):'Quelqu’un',U='/vie-hameau/#';
  if(c==='vh_meals'&&n){const a=(n.cook||[]).filter(x=>!(p?.cook||[]).includes(x));if(a.length)return {group:'Repas',text:`${names(a)} cuisine ${fd(n.date,{weekday:'long',day:'numeric',month:'long'})}${n.menu?' : '+n.menu:''}`,url:U+'repas'};return null}
  if(c==='expenses'&&n&&!p)return {group:'Dépenses',text:`${nm(n.payer)} a fait les courses : ${eur(n.amount)} (quotidien)`,url:'/comptes-hameau/#quotidien'};
+ if(c==='vh_stays'&&n&&p&&(+p.guests||0)!==(+n.guests||0))return {group:'Séjours',text:`${nm(n.person)} vient finalement ${+n.guests?`avec ${n.guests} invité${n.guests>1?'s':''}`:'sans invité'} (du ${fd(n.from,{day:'numeric',month:'long'})} au ${fd(n.to,{day:'numeric',month:'long'})})`,url:U+'sejours'};
  if(c==='vh_stays'&&n&&!p)return {group:'Séjours',text:`${nm(n.person)} sera au hameau du ${fd(n.from,{weekday:'long',day:'numeric',month:'long'})} au ${fd(n.to,{weekday:'long',day:'numeric',month:'long'})}${+n.guests?` avec ${n.guests} invité${n.guests>1?'s':''}`:''}`,url:U+'sejours'};
  if(c==='vh_dec'&&n&&!p)return {group:'Décisions',text:`Décision ajoutée : ${n.text.slice(0,140)}`,url:U+'decisions'};
  if(c==='vh_docs'&&n&&!p)return {group:'Documents',text:`${who} a ajouté le document « ${n.title} » (${n.cat})`,url:U+'documents'};
