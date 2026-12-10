@@ -311,7 +311,7 @@ function makeDb(){const L=[],cache={},loading={};
 function loginView(note){$('#fab').hidden=true;$('#meWrap').hidden=true;
  $('#view').innerHTML=`<section><h2>Connexion</h2><p>Même adresse e-mail et même mot de passe que pour les comptes et le chantier.</p>${note?`<p class="err">${esc(note)}</p>`:''}
  <form id="lg" class="pad" style="padding:0;max-width:420px"><label>Adresse e-mail<input name="email" type="email" autocomplete="email" required></label><label>Mot de passe<input name="pw" type="password" autocomplete="current-password" minlength="6" required></label><p class="err" id="lgErr"></p>
- <div class="btns" style="justify-content:flex-start"><button class="pri" name="go" value="in">Se connecter</button><button class="ghost" name="go" value="up">Créer mon compte</button></div></form></section>`;
+ <div class="btns" style="justify-content:flex-start"><button class="pri" name="go" value="in">Se connecter</button><button class="ghost" name="go" value="up">Créer mon compte</button></div><p class="sub"><b>Mot de passe oublié ?</b> Demande à Alexandre un mot de passe provisoire, puis change-le dans Les comptes → Réglages → Mon mot de passe.</p></form></section>`;
  $('#lg').addEventListener('submit',async e=>{e.preventDefault();const f=e.target.elements,mode=e.submitter?.value||'in',em=f.email.value.trim().toLowerCase(),pw=f.pw.value,er=$('#lgErr');er.textContent='';
   const r=mode==='up'?await sb.auth.signUp({email:em,password:pw}):await sb.auth.signInWithPassword({email:em,password:pw});
   if(r.error){er.textContent=/invalid login/i.test(r.error.message)?'E-mail ou mot de passe incorrect.':/already registered/i.test(r.error.message)?'Ce compte existe déjà : appuie sur « Se connecter ».':r.error.message;return}
