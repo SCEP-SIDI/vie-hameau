@@ -137,6 +137,8 @@ input[type=search]{margin-top:10px}
 i.dort{background:var(--ok);color:#fff}i.la{background:color-mix(in srgb,var(--ok) 22%,transparent)}i.work{background:color-mix(in srgb,var(--doing) 35%,transparent)}i.peut{background:var(--soft);color:var(--mute)}i.non{color:var(--mute)}
 .pcal tfoot td{font-size:13px}.pcal tfoot small{display:block;color:var(--mute);font-size:11px}.pcal tfoot td.over{color:var(--neg,#b23b2a)}
 .chips.col{flex-direction:column;align-items:stretch}
+.popts{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:8px}.popts li{display:grid;grid-template-columns:minmax(120px,240px) minmax(0,1fr);gap:4px 12px;align-items:center}.popts li .sub{grid-column:2;margin:0;font-size:13px}.popts button{justify-content:flex-start;text-align:left}.pbar{height:10px;border-radius:5px;background:var(--soft);overflow:hidden}.pbar i{display:block;height:10px;background:var(--ok)}.poll.closed{opacity:.75}
+@media(max-width:520px){.popts li{grid-template-columns:1fr}.popts li .sub{grid-column:1}}
 </style></head><body>
 <header><div class="wrap"><div class="top"><h1>La vie du hameau</h1><div class="tr"><span id="newsMount"></span><a href="https://scep-sidi.github.io/comptes-hameau/">Les comptes →</a><a href="https://scep-sidi.github.io/chantier-hameau/">Le chantier →</a><label class="mesel" id="meWrap" hidden>Je suis <select id="me"></select></label></div></div>
 <nav><a href="#repas" data-v="repas">Repas et courses</a><a href="#corvees" data-v="corvees">Corvées</a><a href="#stocks" data-v="stocks">Stocks</a><a href="#sejours" data-v="sejours">Séjours</a><a href="#trajets" data-v="trajets">Covoiturage</a><a href="#decisions" data-v="decisions">Décisions</a><a href="#documents" data-v="documents">Documents</a><a href="#artisans" data-v="artisans">Artisans</a><a href="#accueil" data-v="accueil">Accueil invités</a></nav></div></header>
@@ -203,6 +205,20 @@ async function shopPay(){const todo=shop.filter(x=>!x.done);
   await db.collection('expenses').doc(eid).set({page:'quotidien',period:cfg?.periods?.quotidien||'p-quotidien-1',kind:'expense',title:('Courses : '+it.join(', ')).slice(0,80),amount:a,payer:f.payer,date:today(),cat:'Courses',parts:f.parts||[],createdAt:Date.now(),by:me||''})}
  for(const x of todo.filter(x=>ids.includes(x.id)))await db.collection('vh_shop').doc(x.id).set({...strip(x),done:true,doneAt:Date.now(),doneDate:today(),buyer:f.payer,exp:eid});
  toast(addExp?'Courses enregistrées et ajoutées aux comptes':'Articles cochés')}
+
+// ---------- Sondages rapides
+let polls=[],pans=[];
+function vPolls(){const l=[...polls].sort((a,b)=>(a.closed?1:0)-(b.closed?1:0)||(b.at||0)-(a.at||0));
+ let h=`<section><div class="sh"><h2>Sondages rapides</h2><button class="pri" data-a="pollnew">+ Sondage</button></div><p class="sub">Pour les petites questions du quotidien (« pizza ou raclette samedi ? »). Chaque personne compte pour une voix. Pour les décisions de la copro, utilise les votes aux tantièmes.</p></section>`;
+ if(!l.length)h+='<section><p class="empty">Aucun sondage pour l’instant.</p></section>';
+ for(const p of l){const A=pans.filter(a=>a.poll===p.id),mine=A.find(a=>a.person===me),tot=A.length,cnt=i=>A.filter(a=>(a.ch||[]).includes(i));
+  h+=`<section class="poll${p.closed?' closed':''}"><div class="sh"><div><h3>${esc(p.q)}</h3><p class="sub">${esc(nm(p.by))} · ${tot} réponse${tot>1?'s':''}${p.multi?' · plusieurs choix possibles':''}${p.closed?' · <b>clos</b>':''}</p></div>${p.by===me?`<span class="act"><button class="ghost" data-a="pollclose" data-id="${esc(p.id)}">${p.closed?'Rouvrir':'Clore'}</button><button class="ghost" data-a="polldel" data-id="${esc(p.id)}">Supprimer</button></span>`:''}</div>
+  <ul class="popts">${p.opts.map((o,i)=>{const c=cnt(i),on=(mine?.ch||[]).includes(i),pc=tot?Math.round(c.length*100/tot):0;return `<li><button class="${on?'pri':'ghost'}" data-a="pollans" data-id="${esc(p.id)}" data-i="${i}"${p.closed||!mem(me)?' disabled':''}>${on?'✓ ':''}${esc(o)}</button><span class="pbar"><i style="width:${pc}%"></i></span><span class="sub">${c.length} · ${esc(c.map(a=>nm(a.person)).join(', '))}</span></li>`}).join('')}</ul></section>`}
+ $('#view').innerHTML=h}
+async function pollForm(){const f=await formAsk('Nouveau sondage',`<label>Question<input name="q" maxlength="120" placeholder="Pizza ou raclette samedi ?"></label><label>Réponses possibles (une par ligne)<textarea name="o" rows="4" placeholder="Pizza&#10;Raclette"></textarea></label><label class="chk"><input type="checkbox" name="m" value="1">Plusieurs choix possibles</label>`,'Lancer');
+ if(!f)return;const o=(f.o||'').split('\n').map(x=>x.trim()).filter(Boolean).slice(0,12);if(!f.q.trim()||o.length<2){toast('Il faut une question et au moins deux réponses');return}
+ const id=nid();await db.collection('vh_polls').doc(id).set({q:f.q.trim(),opts:o,multi:!!(f.m||[]).length,by:me||'',at:Date.now(),closed:false});
+ window.HameauNews?.log({group:'Sondages',text:`${nm(me)} demande : ${f.q.trim()}`,url:'/vie-hameau/#sondages',ref:{c:'vh_polls',id}});toast('Sondage lancé')}
 
 // ---------- Calendrier unique (présences + séjours + chantier)
 let calW='';
@@ -384,6 +400,10 @@ async function wNewLink(){if(!await ask('Changer le lien ?','<p>L’ancien lien 
 
 async function clickB(a,el){const id=el.dataset.id;
  if(a==='chnew')return choreForm(null);if(a==='chedit')return choreForm(chores.find(x=>x.id===id));
+ if(a==='pollnew')return pollForm();
+ if(a==='pollans'){if(!mem(me))return toast('Choisis ton prénom en haut');const p=polls.find(x=>x.id===id),i=+el.dataset.i,k=id+'_'+me,m=pans.find(x=>x.id===k);let ch=[...(m?.ch||[])];ch=ch.includes(i)?ch.filter(x=>x!==i):(p.multi?[...ch,i]:[i]);if(!ch.length)return db.collection('vh_pollans').doc(k).delete();return db.collection('vh_pollans').doc(k).set({poll:id,person:me,ch,at:Date.now()})}
+ if(a==='pollclose'){const p=polls.find(x=>x.id===id);return db.collection('vh_polls').doc(id).set({...strip(p),closed:!p.closed})}
+ if(a==='polldel'){const p=polls.find(x=>x.id===id);if(!await ask('Supprimer ce sondage ?',`<p>« ${esc(p.q)} » et toutes les réponses seront effacés.</p>`,'Supprimer'))return;for(const x of pans.filter(y=>y.poll===id))await db.collection('vh_pollans').doc(x.id).delete();return db.collection('vh_polls').doc(id).delete()}
  if(a==='calset')return calSet(el.dataset.d);
  if(a==='calw'){const n=+el.dataset.n;calW=n?addD(calW||monOf(today()),n):monOf(today());return render()}
  if(a==='chck'){const ch=chores.find(x=>x.id===id);if(!ch)return;const n=(ch.checks||[]).length,k=[...Array(n)].map((_,i)=>!!(ch.ckd||[])[i]);k[+el.dataset.i]=!k[+el.dataset.i];
@@ -397,7 +417,7 @@ async function clickB(a,el){const id=el.dataset.id;
  if(a==='rdjoin'||a==='rdleave'){const r=rides.find(x=>x.id===id);if(!mem(me))return toast('Choisis ton prénom en haut');const p=new Set(r.pass||[]);if(a==='rdjoin'){if(p.size>=(+r.seats||0))return toast('Plus de place');p.add(me)}else p.delete(me);return db.collection('vh_rides').doc(id).set({...strip(r),pass:[...p]})}
  if(a==='wcopy'){try{await navigator.clipboard.writeText(location.origin+'/vie-hameau/accueil.html#'+wTok());toast('Lien copié')}catch(_){toast('Sélectionne le lien et copie-le')}return}
  if(a==='wnew')return wNewLink()}
-const W4=new Set(['calset','calw','chck','chnew','chedit','chdone','chskip','stnew','stedit','st+','st-','stset','rdnew','rdedit','rdjoin','rdleave','wcopy','wnew']);
+const W4=new Set(['pollnew','pollans','pollclose','polldel','calset','calw','chck','chnew','chedit','chdone','chskip','stnew','stedit','st+','st-','stset','rdnew','rdedit','rdjoin','rdleave','wcopy','wnew']);
 function descr4(c,p,n){const who=mem(me)?nm(me):'Quelqu’un',U='/vie-hameau/#';
  if(c==='vh_chores'&&n){if(!p)return {group:'Corvées',text:`${who} a créé la corvée « ${n.name} » (${(FREQ[n.freq]||'').toLowerCase()}) · premier tour : ${lotName(curLot(n))}`,url:U+'corvees'};
   if(JSON.stringify(n.last)!==JSON.stringify(p.last)&&n.last)return {group:'Corvées',text:`${lotName(n.last.lot)} a fait « ${n.name} » ✓ · prochain tour : ${lotName(curLot(n))} (${fd(n.due,{weekday:'long',day:'numeric',month:'long'})})`,url:U+'corvees'};
@@ -412,11 +432,11 @@ function descr4(c,p,n){const who=mem(me)?nm(me):'Quelqu’un',U='/vie-hameau/#';
 
 // ---------- Rendu, clics
 function render(){$$('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===view));
- const fl={calendrier:'+ Séjour',repas:'+ Courses',sejours:'+ Séjour',decisions:'+ Décision',documents:'+ Document',artisans:'+ Artisan',corvees:'+ Corvée',stocks:'+ Article',trajets:'+ Trajet'}[view];$('#fab').hidden=!fl||!db;if(fl)$('#fab').textContent=fl;
+ const fl={calendrier:'+ Séjour',sondages:'+ Sondage',repas:'+ Courses',sejours:'+ Séjour',decisions:'+ Décision',documents:'+ Document',artisans:'+ Artisan',corvees:'+ Corvée',stocks:'+ Article',trajets:'+ Trajet'}[view];$('#fab').hidden=!fl||!db;if(fl)$('#fab').textContent=fl;
  if(!loaded){$('#view').innerHTML='<p class="empty">Chargement…</p>';return}if(!db)return;
  if($('#cf').open)return;if(view==='accueil'&&wDirty&&$('#wf'))return;
- ({calendrier:vCal,repas:vRepas,sejours:vSejours,decisions:vDecisions,documents:vDocs,artisans:vPros,corvees:vCorvees,stocks:vStocks,trajets:vTrajets,accueil:vAccueil})[view]()}
-window.SCEP_ADD={presence:()=>calSet(today()),courses:()=>clickA('shopadd'),corvee:()=>choreForm(null),sejour:()=>stayForm(null),document:()=>docForm(null),trajet:()=>rideForm(null)};
+ ({calendrier:vCal,sondages:vPolls,repas:vRepas,sejours:vSejours,decisions:vDecisions,documents:vDocs,artisans:vPros,corvees:vCorvees,stocks:vStocks,trajets:vTrajets,accueil:vAccueil})[view]()}
+window.SCEP_ADD={sondage:()=>pollForm(),presence:()=>calSet(today()),courses:()=>clickA('shopadd'),corvee:()=>choreForm(null),sejour:()=>stayForm(null),document:()=>docForm(null),trajet:()=>rideForm(null)};
 $('#fab').onclick=()=>{const f={repas:()=>clickA('shopadd'),sejours:()=>stayForm(null),decisions:()=>clickA('decnew'),documents:()=>docForm(null),artisans:()=>proForm(null),corvees:()=>choreForm(null),stocks:()=>stockForm(null),trajets:()=>rideForm(null)}[view];f&&Promise.resolve(f()).catch(x=>toast(msg(x)))};
 async function clickA(a,el={dataset:{}}){const id=el.dataset.id,d=el.dataset.d;
  if(a==='cook'){if(!mem(me))return toast('Choisis ton prénom en haut');const m=meals.find(x=>x.id===d)||{cook:[],menu:''},c=new Set(m.cook||[]);c.has(me)?c.delete(me):c.add(me);return db.collection('vh_meals').doc(d).set({...strip(m),date:d,cook:[...c]})}
@@ -441,12 +461,12 @@ async function clickA(a,el={dataset:{}}){const id=el.dataset.id,d=el.dataset.d;
 document.addEventListener('click',async ev=>{if(ev.target.closest('a'))return;const el=ev.target.closest('[data-a]');if(!el||!db)return;try{await (W4.has(el.dataset.a)?clickB:clickA)(el.dataset.a,el)}catch(x){toast(msg(x))}});
 function fillMe(){const s=$('#me');$('#meWrap').hidden=!cfg;if(!cfg)return;s.innerHTML='<option value="">—</option>'+mems().map(m=>`<option value="${esc(m.id)}"${m.id===me?' selected':''}>${esc(m.name)}</option>`).join('')}
 $('#me').addEventListener('change',e=>{me=e.target.value;try{localStorage.setItem('hameau-me',me)}catch(_){}render()});
-function route(){const h=location.hash.slice(1);view=['calendrier','repas','corvees','stocks','sejours','trajets','decisions','documents','artisans','accueil'].includes(h)?h:'repas';render()}
+function route(){const h=location.hash.slice(1);view=['calendrier','sondages','repas','corvees','stocks','sejours','trajets','decisions','documents','artisans','accueil'].includes(h)?h:'repas';render()}
 addEventListener('hashchange',route);route();
 
 const CFG=window.HAMEAU||{};
 sb=window.supabase&&/^https:/.test(CFG.url||'')?window.supabase.createClient(CFG.url,CFG.key):null;
-const act=(c,p,n)=>{try{const e=descr(c,p,n)||descr4(c,p,n);if(e&&e.text)window.HameauNews?.log(e)}catch(x){console.error(x)}};
+const act=(c,p,n,id)=>{try{const e=descr(c,p,n)||descr4(c,p,n);if(e&&e.text){if(id&&n)e.ref={c,id};window.HameauNews?.log(e)}}catch(x){console.error(x)}};
 function descr(c,p,n){const who=mem(me)?nm(me):'Quelqu’un',U='/vie-hameau/#';
  if(c==='vh_meals'&&n){const a=(n.cook||[]).filter(x=>!(p?.cook||[]).includes(x));if(a.length)return {group:'Repas',text:`${names(a)} cuisine ${fd(n.date,{weekday:'long',day:'numeric',month:'long'})}${n.menu?' : '+n.menu:''}`,url:U+'repas'};return null}
  if(c==='expenses'&&n&&!p)return {group:'Dépenses',text:`${nm(n.payer)} a fait les courses : ${eur(n.amount)} (quotidien)`,url:'/comptes-hameau/#quotidien'};
@@ -478,7 +498,7 @@ function makeDb(){const L=[],cache={},loading={};
  sb.channel('kv-vie').on('postgres_changes',{event:'*',schema:'public',table:'kv'},p=>{const r=p.eventType==='DELETE'?p.old:p.new;const c=r?.coll;if(!c||!cache[c])return reload();if(p.eventType==='DELETE')cache[c].delete(r.id);else cache[c].set(r.id,r.data);emit(c)}).subscribe();
  document.addEventListener('visibilitychange',()=>{if(!document.hidden)reload()});setInterval(()=>{if(!document.hidden)reload()},60000);
  const ref=(c,id)=>({id,
-  async set(d){const prev=cache[c]?.get(id);const {error}=await sb.from('kv').upsert({coll:c,id,data:d,updated_at:new Date().toISOString()});if(error){if(!isNet(error))throw error;Q.push({op:'set',c,id,d,prev:prev??null,t:Date.now()});saveQ()}(cache[c]??=new Map()).set(id,d);saveL(c);emit(c);if(!error)act(c,prev,d)},
+  async set(d){const prev=cache[c]?.get(id);const {error}=await sb.from('kv').upsert({coll:c,id,data:d,updated_at:new Date().toISOString()});if(error){if(!isNet(error))throw error;Q.push({op:'set',c,id,d,prev:prev??null,t:Date.now()});saveQ()}(cache[c]??=new Map()).set(id,d);saveL(c);emit(c);if(!error)act(c,prev,d,id)},
   async delete(){const prev=cache[c]?.get(id);const {error}=await sb.from('kv').delete().eq('coll',c).eq('id',id);if(error){if(!isNet(error))throw error;Q.push({op:'del',c,id,prev:prev??null,t:Date.now()});saveQ()}cache[c]?.delete(id);saveL(c);emit(c);if(!error)act(c,prev,null)},
   onSnapshot(cb,err){L.push({c,id,cb});if(cache[c])cb(snapDoc(c,id));else load(c).catch(e=>err&&err(e))}});
  return {doc:p=>{const [c,i]=p.split('/');return ref(c,i)},collection:c=>({doc:i=>ref(c,i||crypto.randomUUID()),onSnapshot(cb,err){L.push({c,id:null,cb});if(cache[c])cb(snapCol(c));else load(c).catch(e=>err&&err(e))}})}}
@@ -505,7 +525,7 @@ async function start(session){if(started)return;started=true;
  const sub=(c,set)=>db.collection(c).onSnapshot(s=>{set(s.docs.map(d=>({id:d.id,...d.data()})));render()},e=>status('Impossible de charger : '+msg(e)));
  sub('vh_meals',v=>meals=v);sub('vh_shop',v=>shop=v);sub('vh_stays',v=>stays=v);sub('vh_dec',v=>decs=v);sub('vh_docs',v=>docs=v);sub('vh_pros',v=>pros=v);
  sub('vh_chores',v=>{chores=v;setTimeout(choreRemind,2500)});sub('vh_stock',v=>stock=v);sub('vh_rides',v=>rides=v);
- sub('ch_dispo',v=>dispo=v);sub('ch_meet',v=>meets=v);sub('votes',v=>votes=v);sub('vote_ans',v=>vans=v);
+ sub('ch_dispo',v=>dispo=v);sub('vh_polls',v=>polls=v);sub('vh_pollans',v=>pans=v);sub('ch_meet',v=>meets=v);sub('votes',v=>votes=v);sub('vote_ans',v=>vans=v);
  db.doc('vh_conf/main').onSnapshot(s=>{vconf=s.exists?s.data():{};render()},()=>{})}
 
 if(!sb){loaded=true;$('#view').innerHTML='<section><h2>Site pas encore branché</h2><p>Renseigne l’adresse et la clé Supabase dans <code>config.js</code>.</p></section>'}
