@@ -122,7 +122,7 @@ table.cal{width:100%;border-collapse:collapse}table.cal th,table.cal td{padding:
 input[type=search]{margin-top:10px}
 @media(max-width:600px){.decs li{grid-template-columns:minmax(0,1fr) auto}.decs .dt{grid-column:1/-1}}
 .chores,.rides,.stock{list-style:none;margin:0;padding:0;display:grid;gap:10px}.chores>li,.rides>li{border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:6px}.chores p,.rides p{margin:0}
-.chores>li.mine{border-color:var(--acc);box-shadow:inset 0 3px 0 var(--acc)}.chores>li.late{background:color-mix(in srgb,var(--neg) 6%,transparent)}.chh,.rh{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline}.you{color:var(--acc)}
+.duty{border:1px solid var(--line)}.duty.mine{border-color:var(--acc);box-shadow:inset 0 3px 0 var(--acc)}.chores>li.off{opacity:.75}.swp{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:600;flex-wrap:wrap}.swp select{min-height:40px}ul.plain{margin:0;padding-left:18px;display:grid;gap:4px}.chores>li.mine{border-color:var(--acc);box-shadow:inset 0 3px 0 var(--acc)}.chores>li.late{background:color-mix(in srgb,var(--neg) 6%,transparent)}.chh,.rh{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:baseline}.you{color:var(--acc)}
 .ord span{white-space:nowrap}.ord span.on{color:var(--ink);font-weight:700;text-decoration:underline}
 .stock{gap:0}.stock li{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px 12px;align-items:center;padding:10px 0;border-top:1px solid var(--line)}.stock li.low b{color:var(--neg)}.stock small{display:block}.qty{display:flex;align-items:center;gap:6px}.qty b{min-width:2.2em;text-align:center}
 .tag.bad{background:color-mix(in srgb,var(--neg) 18%,transparent);color:var(--neg)}
@@ -342,26 +342,45 @@ let chores=[],stock=[],rides=[],wData=null,wDirty=false,wLoading=false,remC=fals
 const lotsM=()=>(cfg?.lots||[]).filter(l=>mems().some(m=>m.lot===l.id));
 const lotName=id=>(cfg?.lots||[]).find(l=>l.id===id)?.name||'?';
 const lotMems=id=>mems().filter(m=>m.lot===id).map(m=>m.id);
-const FREQ={1:'Tous les jours',3:'Tous les 3 jours',7:'Chaque semaine',14:'Toutes les 2 semaines',30:'Chaque mois',90:'Tous les 3 mois'};
-const curLot=ch=>{const o=ch.order||[];return o.length?o[(ch.idx||0)%o.length]:''};
-const nxtLot=ch=>{const o=ch.order||[];return o.length?o[((ch.idx||0)+1)%o.length]:''};
-function vCorvees(){const my=mem(me)?.lot,l=[...chores].sort((a,b)=>(a.due||'').localeCompare(b.due||''));
- let h=`<section><div class="sh"><h2>Corvées tournantes</h2><button class="pri" data-a="chnew">+ Nouvelle corvée</button></div><p class="sub">Chaque corvée passe d’un appartement à l’autre. L’appartement dont c’est le tour reçoit un rappel le jour J ; quand c’est fait, on appuie sur « Fait » et le tour passe au suivant.</p></section>`;
- h+=`<section>${l.length?`<ul class="chores">${l.map(ch=>{const c=curLot(ch),late=ch.due&&ch.due<today(),mine=c&&c===my;return `<li class="${mine?'mine':''}${late?' late':''}"><div class="chh"><b>${esc(ch.name)}</b><span class="sub">${esc(FREQ[ch.freq]||('Tous les '+ch.freq+' jours'))}</span></div>
-  <p>C’est le tour de <b>${esc(lotName(c))}</b>${mine?' · <b class="you">c’est toi !</b>':''}</p><p class="sub">${ch.due?(late?`<b class="neg">En retard depuis le ${esc(fd(ch.due,{day:'numeric',month:'long'}))}</b>`:`À faire pour le ${esc(Fd(ch.due))}`):''}${ch.last?` · dernière fois : ${esc(lotName(ch.last.lot))} le ${esc(fd(ch.last.date,{day:'numeric',month:'short'}))}`:''} · ensuite : ${esc(lotName(nxtLot(ch)))}</p>${ch.note?`<p class="sub">${esc(ch.note)}</p>`:''}${(ch.checks||[]).length?`<div class="cki">${ch.checks.map((t,i)=>{const on=!!(ch.ckd||[])[i];return `<button type="button" class="ck${on?' on':''}" data-a="chck" data-id="${esc(ch.id)}" data-i="${i}" aria-pressed="${on}"><span aria-hidden="true">${on?'☑':'☐'}</span>${esc(t)}</button>`}).join('')}</div><p class="sub">${(ch.ckd||[]).filter(Boolean).length}/${ch.checks.length} cochées · la corvée est validée quand tout est coché.</p>`:''}
-  <div class="act"><button class="pri" data-a="chdone" data-id="${esc(ch.id)}">Fait ✓</button><button class="ghost" data-a="chskip" data-id="${esc(ch.id)}">Passer au suivant</button><button class="ghost" data-a="chedit" data-id="${esc(ch.id)}">Modifier</button></div>
-  <p class="sub ord">${(ch.order||[]).map((x,i)=>`<span class="${i===(ch.idx||0)%(ch.order.length)?'on':''}">${esc(lotName(x))}</span>`).join(' → ')}</p></li>`}).join('')}</ul>`:'<p class="empty">Aucune corvée. Ajoute les poubelles, le ménage de la salle commune, le bois…</p>'}</section>`;
+const FREQ={7:'Chaque dimanche',14:'Un dimanche sur deux',30:'Une fois par mois'};
+const fq=ch=>Math.max(7,+ch.freq||7),fqL=ch=>FREQ[fq(ch)]||('Tous les '+fq(ch)+' jours');
+let duties=[],dutyT=0;
+const sunOf=d=>{const w=pd(d).getDay();return w?addD(d,7-w):d};
+const doneSun=()=>sunOf(today());
+const choreDue=(ch,S)=>!ch.done||addD(ch.done,fq(ch))<=S;
+const dutyOf=S=>duties.find(x=>x.id===S);
+function pickDuo(S,extra){const P=presentOn(S),ix=new Map(mems().map((m,i)=>[m.id,i])),wk=Math.floor(pd(S).getTime()/6048e5),n=mems().length||1;
+ const past=[...duties.filter(x=>x.id<S),...(extra||[])],cnt=p=>past.filter(x=>(x.who||[]).includes(p)).length,lst=p=>past.filter(x=>(x.who||[]).includes(p)).map(x=>x.id).sort().pop()||'';
+ return P.sort((a,b)=>cnt(a)-cnt(b)||lst(a).localeCompare(lst(b))||((ix.get(a)+wk)%n)-((ix.get(b)+wk)%n)).slice(0,2)}
+const duoFor=S=>{const d=dutyOf(S);return d&&(d.lock||S<today())?(d.who||[]):pickDuo(S)};
+function vCorvees(){const S=sunOf(today()),duo=duoFor(S),du=dutyOf(S),P=presentOn(S),due=chores.filter(c=>choreDue(c,S)).sort((a,b)=>a.name.localeCompare(b.name)),rest=chores.filter(c=>!choreDue(c,S)),inD=duo.includes(me);
+ let h=`<section><div class="sh"><h2>Corvées du dimanche</h2><button class="pri" data-a="chnew">+ Nouvelle corvée</button></div><p class="sub">Chaque dimanche, deux personnes présentes font les corvées. L’appli choisit à tour de rôle parmi celles qui ont indiqué leur présence ce jour-là (page Présences), en commençant par celles qui en ont fait le moins. Les deux personnes sont prévenues la veille.</p></section>`;
+ h+=`<section class="${inD?'duty mine':'duty'}"><p class="lab" style="margin:0">${S===today()?'Aujourd’hui':esc(Fd(S))}${du?.lock||S===today()?'':' · prévision, peut changer selon les présences'}</p>`;
+ if(!duo.length)h+=`<p><b>Personne n’a indiqué sa présence ce dimanche.</b></p><p class="sub">Dès que des personnes indiquent qu’elles sont là, l’appli en choisit deux.</p>`;
+ else{h+=`<p style="font-size:19px;margin:4px 0"><b>${esc(names(duo))}</b>${inD?' · <b class="you">c’est toi !</b>':''}</p>${duo.length<2?'<p class="sub">Une seule personne présente ce jour-là.</p>':''}`;
+  const others=P.filter(x=>!duo.includes(x));h+=others.length?`<details><summary class="sub" style="cursor:pointer">Quelqu’un ne peut pas ? Échanger</summary><div class="act" style="margin-top:8px">${duo.map(p=>others.length?`<label class="swp">Remplacer ${esc(nm(p))} par <select data-a="dswap" data-p="${esc(p)}" data-d="${esc(S)}"><option value="">—</option>${others.map(o=>`<option value="${esc(o)}">${esc(nm(o))}</option>`).join('')}</select></label>`:'').join('')}</div></details>`:''}
+ h+=`${du?.done?'<p style="color:var(--acc)"><b>Corvées faites ✓</b></p>':''}</section>`;
+ const li=(ch,on)=>`<li${on?'':' class="off"'}><div class="chh"><b>${esc(ch.name)}</b><span class="sub">${esc(fqL(ch))}</span></div>${ch.note?`<p class="sub">${esc(ch.note)}</p>`:''}${ch.last?`<p class="sub">Dernière fois : ${esc(fd(ch.last.date,{day:'numeric',month:'short'}))}${ch.last.who?.length?' par '+esc(names(ch.last.who)):''}</p>`:''}${on&&(ch.checks||[]).length?`<div class="cki">${ch.checks.map((t,i)=>{const k=!!(ch.ckd||[])[i];return `<button type="button" class="ck${k?' on':''}" data-a="chck" data-id="${esc(ch.id)}" data-i="${i}" aria-pressed="${k}"><span aria-hidden="true">${k?'☑':'☐'}</span>${esc(t)}</button>`}).join('')}</div><p class="sub">${(ch.ckd||[]).filter(Boolean).length}/${ch.checks.length} cochées · validée quand tout est coché.</p>`:''}<div class="act">${on?`<button class="pri" data-a="chdone" data-id="${esc(ch.id)}">Fait ✓</button>`:`<span class="sub">Prochaine fois : ${esc(fd(addD(ch.done,fq(ch))>S?sunOf(addD(ch.done,fq(ch))):S,{weekday:'short',day:'numeric',month:'short'}))}</span>`}<button class="ghost" data-a="chedit" data-id="${esc(ch.id)}">Modifier</button></div></li>`;
+ h+=`<section><h3 style="margin-top:0">À faire ${S===today()?'aujourd’hui':'dimanche'}</h3>${due.length?`<ul class="chores">${due.map(c=>li(c,true)).join('')}</ul>`:chores.length?'<p class="empty">Tout est fait pour ce dimanche.</p>':'<p class="empty">Aucune corvée. Ajoute les poubelles, le ménage de la salle commune, le bois…</p>'}${rest.length?`<h3>Pas cette fois</h3><ul class="chores">${rest.map(c=>li(c,false)).join('')}</ul>`:''}</section>`;
+ const nx=[],sim=[];for(let k=1;k<=3;k++){const d=addD(S,7*k),w=pickDuo(d,[{id:S,who:duo},...sim]);sim.push({id:d,who:w});nx.push([d,w])}
+ h+=`<section><h3 style="margin-top:0">Les dimanches suivants</h3><ul class="plain">${nx.map(([d,w])=>`<li>${esc(fd(d,{day:'numeric',month:'long'}))} : ${w.length?esc(names(w)):'<span class="sub">personne de présent pour l’instant</span>'}</li>`).join('')}</ul><p class="sub">Prévisions selon les présences déjà indiquées.</p></section>`;
  $('#view').innerHTML=h}
-async function choreForm(ch){const n=!ch;ch=ch||{freq:7,order:lotsM().map(l=>l.id),idx:0,due:today()};const L=lotsM();
- const f=await formAsk(n?'Nouvelle corvée':'Modifier la corvée',`<label>Corvée<input name="name" maxlength="60" value="${esc(ch.name||'')}" placeholder="Sortir les poubelles"></label><div class="two"><label>Fréquence<select name="freq">${Object.entries(FREQ).map(([k,v])=>`<option value="${k}"${+k===+ch.freq?' selected':''}>${v}</option>`).join('')}</select></label><label>Prochaine fois<input name="due" type="date" value="${esc(ch.due||today())}"></label></div>
- <fieldset><legend>Appartements qui participent (dans l’ordre du tour)</legend><div class="chips">${L.map(l=>`<label><input type="checkbox" name="ord" value="${esc(l.id)}"${(ch.order||[]).includes(l.id)?' checked':''}>${esc(l.name)}</label>`).join('')}</div></fieldset>
- <label>C’est au tour de<select name="cur">${L.map(l=>`<option value="${esc(l.id)}"${l.id===curLot(ch)?' selected':''}>${esc(l.name)}</option>`).join('')}</select></label><label>Précisions<input name="note" maxlength="140" value="${esc(ch.note||'')}" placeholder="Ramassage le mardi matin"></label><details${(ch.checks||[]).length?' open':''}><summary><b>Ajouter des cases à cocher</b></summary><label style="margin-top:6px">Une case par ligne. La corvée est validée quand tout est coché.<textarea name="cks" rows="4" placeholder="Couper l’eau&#10;Éteindre le poêle&#10;Fermer les volets">${esc((ch.checks||[]).join('\n'))}</textarea></label></details>${n?'':'<label class="chk"><input type="checkbox" name="rm" value="1">Supprimer cette corvée</label>'}`,n?'Créer':'Enregistrer');
+async function choreForm(ch){const n=!ch;ch=ch||{freq:7};
+ const f=await formAsk(n?'Nouvelle corvée':'Modifier la corvée',`<label>Corvée<input name="name" maxlength="60" value="${esc(ch.name||'')}" placeholder="Sortir les poubelles"></label><label>Fréquence<select name="freq">${Object.entries(FREQ).map(([k,v])=>`<option value="${k}"${+k===fq(ch)?' selected':''}>${v}</option>`).join('')}</select></label>
+ <label>Précisions<input name="note" maxlength="140" value="${esc(ch.note||'')}" placeholder="Bacs jaunes au bout du chemin"></label><details${(ch.checks||[]).length?' open':''}><summary><b>Ajouter des cases à cocher</b></summary><label style="margin-top:6px">Une case par ligne. La corvée est validée quand tout est coché.<textarea name="cks" rows="4" placeholder="Couper l’eau&#10;Éteindre le poêle&#10;Fermer les volets">${esc((ch.checks||[]).join('\n'))}</textarea></label></details>${n?'':'<label class="chk"><input type="checkbox" name="rm" value="1">Supprimer cette corvée</label>'}`,n?'Créer':'Enregistrer');
  if(!f)return;const ref=db.collection('vh_chores').doc(ch.id||nid());if(f.rm?.length){if(await ask('Supprimer la corvée ?',`<p>« ${esc(ch.name)} » sera supprimée.</p>`,'Supprimer'))await ref.delete();return}
- const ord=L.map(l=>l.id).filter(id=>(f.ord||[]).includes(id));if(!f.name.trim()||!ord.length){toast('Il faut un nom et au moins un appartement');return}
- const ix=Math.max(0,ord.indexOf(f.cur));const cks=(f.cks||'').split('\n').map(x=>x.trim()).filter(Boolean).slice(0,20),same=JSON.stringify(cks)===JSON.stringify(ch.checks||[]);await ref.set({...strip(ch),checks:cks,ckd:same?(ch.ckd||[]):[],name:f.name.trim(),freq:+f.freq||7,due:f.due||today(),order:ord,idx:ix,note:f.note.trim(),remind:ch.due===f.due?ch.remind||'':'',by:ch.by||me||''});toast('Corvée enregistrée')}
-async function choreRemind(){if(remC||!cfg)return;remC=true;for(const ch of chores){if(!ch.due||ch.due>today()||ch.remind===ch.due)continue;const c=curLot(ch);if(!c)continue;
- window.HameauNews?.log({group:'Corvées',text:`C’est votre tour : ${ch.name} (${lotName(c)})${ch.due<today()?` · en retard depuis le ${fd(ch.due,{day:'numeric',month:'long'})}`:''}`,url:'/vie-hameau/#corvees',to:lotMems(c),by:''});
- await db.collection('vh_chores').doc(ch.id).set({...strip(ch),remind:ch.due})}}
+ if(!f.name.trim()){toast('Donne un nom à la corvée');return}
+ const cks=(f.cks||'').split('\n').map(x=>x.trim()).filter(Boolean).slice(0,20),same=JSON.stringify(cks)===JSON.stringify(ch.checks||[]);await ref.set({...strip(ch),checks:cks,ckd:same?(ch.ckd||[]):[],name:f.name.trim(),freq:+f.freq||7,note:f.note.trim(),by:ch.by||me||''});toast('Corvée enregistrée')}
+async function choreDone(ch){const S=doneSun(),du=dutyOf(S),who=du?.who?.length?du.who:duoFor(S);await db.collection('vh_chores').doc(ch.id).set({...strip(ch),ckd:[],done:S,last:{by:me||'',who,date:today()}});
+ const left=chores.filter(c=>c.id!==ch.id&&choreDue(c,S));if(!left.length&&!du?.done){await db.collection('vh_choreduty').doc(S).set({...(du?strip(du):{}),date:S,who,lock:true,done:true});
+  window.HameauNews?.log({group:'Corvées',text:`Corvées du dimanche faites ✓ (${names(who)||nm(me)})`,url:'/vie-hameau/#corvees'})}
+ toast('« '+ch.name+' » faite ✓'+(left.length?'':' · tout est fait pour ce dimanche'))}
+async function syncDuty(){if(!cfg||!db)return;const S=sunOf(today()),d=dutyOf(S),now=new Date(),wd=now.getDay(),lockNow=wd===0||(wd===6&&now.getHours()>=10);
+ const prev=addD(S,-7),dp=dutyOf(prev);if(dp&&!dp.lock)await db.collection('vh_choreduty').doc(prev).set({...strip(dp),lock:true});
+ if(d?.lock)return;const w=pickDuo(S);if(!w.length&&!d)return;
+ if(!d||JSON.stringify(d.who||[])!==JSON.stringify(w)||lockNow){await db.collection('vh_choreduty').doc(S).set({...(d?strip(d):{}),date:S,who:w,lock:lockNow});
+  if(lockNow&&w.length){const n=chores.filter(c=>choreDue(c,S));window.HameauNews?.log({group:'Corvées',text:`${wd===0?'Aujourd’hui':'Demain dimanche'}, ${w.length>1?'vous êtes':'tu es'} de corvée : ${names(w)}${n.length?' · '+n.map(c=>c.name).join(', '):''}`,url:'/vie-hameau/#corvees',to:w,by:''})}}}
+const syncSoon=()=>{clearTimeout(dutyT);dutyT=setTimeout(()=>syncDuty().catch(()=>{}),3000)};
 
 async function shrink(file){if(!file||!file.type||!file.type.startsWith('image/')||file.type==='image/gif'||file.size<350000)return file;try{const bm=await createImageBitmap(file);const k=Math.min(1,2000/Math.max(bm.width,bm.height));const c=document.createElement('canvas');c.width=Math.round(bm.width*k);c.height=Math.round(bm.height*k);c.getContext('2d').drawImage(bm,0,0,c.width,c.height);const tb=(t,q)=>new Promise(r=>c.toBlob(b=>r(b),t,q));let b=await tb('image/webp',.82);if(!b||b.type!=='image/webp')b=await tb('image/jpeg',.82);if(!b||b.size>=file.size)return file;const nm=(file.name||'image').replace(/\.[^.]+$/,'')+(b.type==='image/webp'?'.webp':'.jpg');return new File([b],nm,{type:b.type})}catch(_){return file}}
 const SCATS=['Cuisine','Entretien','Chauffage','Salle de bain','Bricolage','Autre'];
@@ -382,8 +401,8 @@ async function setStock(s,id){const d={...s};delete d.id;await db.collection('vh
 
 function vTrajets(){const up=rides.filter(r=>r.date>=today()).sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||'')));
  let h=`<section><div class="sh"><h2>Covoiturage</h2><button class="pri" data-a="rdnew">+ Je propose un trajet</button></div><p class="sub">Tu montes au hameau ou tu en redescends en voiture ? Propose tes places ; les autres s’inscrivent et tu es prévenu.</p></section>`;
- h+=`<section>${up.length?`<ul class="rides">${up.map(r=>{const p=r.pass||[],left=(+r.seats||0)-p.length,inR=p.includes(me),drv=r.driver===me;return `<li><div class="rh"><b>${r.dir==='retour'?`Le hameau → ${esc(r.city)}`:`${esc(r.city)} → le hameau`}</b><span class="sub">${esc(Fd(r.date))}${r.time?' à '+esc(r.time.replace(':','h')):''}</span></div>
-  <p>🚗 ${esc(nm(r.driver))} · <b>${left>0?`${left} place${left>1?'s':''} libre${left>1?'s':''}`:'complet'}</b>${p.length?` · avec ${esc(names(p))}`:''}</p>${r.note?`<p class="sub">${esc(r.note)}</p>`:''}
+ h+=`<section>${up.length?`<ul class="rides">${up.map(r=>{const p=r.pass||[],gp=r.gpass||[],left=(+r.seats||0)-p.length-gp.length,inR=p.includes(me),drv=r.driver===me;return `<li><div class="rh"><b>${r.dir==='retour'?`Le hameau → ${esc(r.city)}`:`${esc(r.city)} → le hameau`}</b><span class="sub">${esc(Fd(r.date))}${r.time?' à '+esc(r.time.replace(':','h')):''}</span></div>
+  <p>🚗 ${esc(nm(r.driver))} · <b>${left>0?`${left} place${left>1?'s':''} libre${left>1?'s':''}`:'complet'}</b>${p.length||gp.length?` · avec ${esc([names(p),...gp.map(x=>x.n+' (invité)')].filter(Boolean).join(', '))}`:''}</p>${r.note?`<p class="sub">${esc(r.note)}</p>`:''}
   <div class="act">${drv?`<button class="ghost" data-a="rdedit" data-id="${esc(r.id)}">Modifier</button>`:mem(me)?(inR?`<button class="ghost" data-a="rdleave" data-id="${esc(r.id)}">Je ne viens plus</button>`:left>0?`<button class="pri" data-a="rdjoin" data-id="${esc(r.id)}">Je monte</button>`:''):''}</div></li>`}).join('')}</ul>`:'<p class="empty">Aucun trajet prévu.</p>'}</section>`;
  $('#view').innerHTML=h}
 async function rideForm(r){const n=!r;r=r||{dir:'aller',date:today(),seats:3,driver:me};
@@ -423,21 +442,21 @@ async function clickB(a,el){const id=el.dataset.id;
  if(a==='calset')return calSet(el.dataset.d);
  if(a==='calw'){const n=+el.dataset.n;calW=n?addD(calW||monOf(today()),n):monOf(today());return render()}
  if(a==='chck'){const ch=chores.find(x=>x.id===id);if(!ch)return;const n=(ch.checks||[]).length,k=[...Array(n)].map((_,i)=>!!(ch.ckd||[])[i]);k[+el.dataset.i]=!k[+el.dataset.i];
-  if(k.every(Boolean)){const c=curLot(ch);await db.collection('vh_chores').doc(id).set({...strip(ch),ckd:[],idx:(ch.idx||0)+1,last:{lot:c,by:me||'',date:today()},due:addD(today(),+ch.freq||7),remind:''});toast('« '+ch.name+' » validée : tout est coché. Le tour passe à '+lotName(nxtLot(ch)));return}
+  if(k.every(Boolean))return choreDone(ch);
   return db.collection('vh_chores').doc(id).set({...strip(ch),ckd:k})}
- if(a==='chdone'||a==='chskip'){const ch=chores.find(x=>x.id===id),c=curLot(ch);const d={...strip(ch),idx:(ch.idx||0)+1,ckd:[]};if(a==='chdone'){d.last={lot:c,by:me||'',date:today()};d.due=addD(today(),+ch.freq||7);d.remind=''}return db.collection('vh_chores').doc(id).set(d)}
+ if(a==='chdone'){const ch=chores.find(x=>x.id===id);if(ch)return choreDone(ch);return}
+ if(a==='dswap'){const S=el.dataset.d,v=el.value;if(!v)return;const w=duoFor(S).map(x=>x===el.dataset.p?v:x),d=dutyOf(S);await db.collection('vh_choreduty').doc(S).set({...(d?strip(d):{}),date:S,who:w,lock:true});window.HameauNews?.log({group:'Corvées',text:`Corvées du ${fd(S,{day:'numeric',month:'long'})} : ${nm(v)} remplace ${nm(el.dataset.p)} (${names(w)})`,url:'/vie-hameau/#corvees',to:w});toast('C’est noté : '+names(w));return}
  if(a==='stnew')return stockForm(null);if(a==='stedit')return stockForm(stock.find(x=>x.id===id));
  if(a==='st+'||a==='st-'){const s=stock.find(x=>x.id===id);return setStock({...s,qty:Math.max(0,(+s.qty||0)+(a==='st+'?1:-1))},id)}
  if(a==='stset'){const s=stock.find(x=>x.id===id);const f=await formAsk('Racheté : '+s.name,`<label>Quantité maintenant (${esc(s.unit||'')})<input name="q" type="number" min="0" step="any" value="${esc(Math.max(+s.qty||0,(+s.min||0)+1))}"></label>`,'Enregistrer');if(!f)return;return setStock({...s,qty:Math.max(0,+f.q||0)},id)}
  if(a==='rdnew')return rideForm(null);if(a==='rdedit')return rideForm(rides.find(x=>x.id===id));
- if(a==='rdjoin'||a==='rdleave'){const r=rides.find(x=>x.id===id);if(!mem(me))return toast('Choisis ton prénom en haut');const p=new Set(r.pass||[]);if(a==='rdjoin'){if(p.size>=(+r.seats||0))return toast('Plus de place');p.add(me)}else p.delete(me);return db.collection('vh_rides').doc(id).set({...strip(r),pass:[...p]})}
+ if(a==='rdjoin'||a==='rdleave'){const r=rides.find(x=>x.id===id);if(!mem(me))return toast('Choisis ton prénom en haut');const p=new Set(r.pass||[]);if(a==='rdjoin'){if(p.size+(r.gpass||[]).length>=(+r.seats||0))return toast('Plus de place');p.add(me)}else p.delete(me);return db.collection('vh_rides').doc(id).set({...strip(r),pass:[...p]})}
  if(a==='wcopy'){try{await navigator.clipboard.writeText(location.origin+'/vie-hameau/accueil.html#'+wTok());toast('Lien copié')}catch(_){toast('Sélectionne le lien et copie-le')}return}
  if(a==='wnew')return wNewLink()}
-const W4=new Set(['gcode','gshare','gdel','gset','pollnew','pollans','pollclose','polldel','calset','calw','chck','chnew','chedit','chdone','chskip','stnew','stedit','st+','st-','stset','rdnew','rdedit','rdjoin','rdleave','wcopy','wnew']);
+const W4=new Set(['gcode','gshare','gdel','gset','pollnew','pollans','pollclose','polldel','calset','calw','chck','chnew','chedit','chdone','dswap','stnew','stedit','st+','st-','stset','rdnew','rdedit','rdjoin','rdleave','wcopy','wnew']);
 function descr4(c,p,n){const who=mem(me)?nm(me):'Quelqu’un',U='/vie-hameau/#';
- if(c==='vh_chores'&&n){if(!p)return {group:'Corvées',text:`${who} a créé la corvée « ${n.name} » (${(FREQ[n.freq]||'').toLowerCase()}) · premier tour : ${lotName(curLot(n))}`,url:U+'corvees'};
-  if(JSON.stringify(n.last)!==JSON.stringify(p.last)&&n.last)return {group:'Corvées',text:`${lotName(n.last.lot)} a fait « ${n.name} » ✓ · prochain tour : ${lotName(curLot(n))} (${fd(n.due,{weekday:'long',day:'numeric',month:'long'})})`,url:U+'corvees'};
-  if((n.idx||0)!==(p.idx||0))return {group:'Corvées',text:`« ${n.name} » passe au tour de ${lotName(curLot(n))}`,url:U+'corvees',to:lotMems(curLot(n))};return null}
+ if(c==='vh_chores'&&n){if(!p)return {group:'Corvées',text:`${who} a créé la corvée « ${n.name} » (${fqL(n).toLowerCase()})`,url:U+'corvees'};
+  if(n.done&&n.done!==p.done)return {group:'Corvées',text:`« ${n.name} » faite ✓${n.last?.who?.length?' ('+names(n.last.who)+')':''}`,url:U+'corvees'};return null}
  if(c==='vh_stock'&&n&&low(n)&&(!p||!low(p)))return {group:'Stocks',text:`Stock bas : ${n.name} (il reste ${n.qty} ${n.unit||''}) → ajouté à la liste de courses`,url:U+'stocks'};
  if(c==='vh_rides'&&n){const when=`${fd(n.date,{weekday:'long',day:'numeric',month:'long'})}${n.time?' à '+n.time.replace(':','h'):''}`;
   if(!p)return {group:'Covoiturage',text:`${nm(n.driver)} ${n.dir==='retour'?'redescend du hameau vers '+n.city:'monte au hameau depuis '+n.city} ${when} · ${n.seats} place${n.seats>1?'s':''} libre${n.seats>1?'s':''}`,url:U+'trajets'};
@@ -453,7 +472,7 @@ function render(){$$('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v
  if($('#cf').open)return;if(view==='accueil'&&wDirty&&$('#wf'))return;
  ({calendrier:vCal,sondages:vPolls,repas:vRepas,sejours:vSejours,decisions:vDecisions,documents:vDocs,artisans:vPros,corvees:vCorvees,stocks:vStocks,trajets:vTrajets,accueil:()=>{vAccueil();guestAdmin()}})[view]()}
 window.SCEP_ADD={sondage:()=>pollForm(),presence:()=>calSet(today()),courses:()=>clickA('shopadd'),corvee:()=>choreForm(null),sejour:()=>stayForm(null),document:()=>docForm(null),trajet:()=>rideForm(null)};
-$('#fab').onclick=()=>{const f={repas:()=>clickA('shopadd'),sejours:()=>stayForm(null),decisions:()=>clickA('decnew'),documents:()=>docForm(null),artisans:()=>proForm(null),corvees:()=>choreForm(null),stocks:()=>stockForm(null),trajets:()=>rideForm(null)}[view];f&&Promise.resolve(f()).catch(x=>toast(msg(x)))};
+$('#fab').onclick=()=>{const f={calendrier:()=>stayForm(null),sondages:()=>pollForm(),repas:()=>clickA('shopadd'),sejours:()=>stayForm(null),decisions:()=>clickA('decnew'),documents:()=>docForm(null),artisans:()=>proForm(null),corvees:()=>choreForm(null),stocks:()=>stockForm(null),trajets:()=>rideForm(null)}[view];f&&Promise.resolve(f()).catch(x=>toast(msg(x)))};
 async function clickA(a,el={dataset:{}}){const id=el.dataset.id,d=el.dataset.d;
  if(a==='cook'){if(!mem(me))return toast('Choisis ton prénom en haut');const m=meals.find(x=>x.id===d)||{cook:[],menu:''},c=new Set(m.cook||[]);c.has(me)?c.delete(me):c.add(me);return db.collection('vh_meals').doc(d).set({...strip(m),date:d,cook:[...c]})}
  if(a==='menu'){const m=meals.find(x=>x.id===d)||{cook:[],menu:''};const f=await formAsk('Repas du '+fd(d,{weekday:'long',day:'numeric',month:'long'}),`<fieldset><legend>Qui cuisine</legend>${chips('cook',m.cook)}</fieldset><label>Menu<input name="menu" maxlength="120" value="${esc(m.menu||'')}" placeholder="Lasagnes, salade"></label>`,'Enregistrer');if(!f)return;return db.collection('vh_meals').doc(d).set({...strip(m),date:d,cook:f.cook||[],menu:f.menu.trim()})}
@@ -476,6 +495,7 @@ async function clickA(a,el={dataset:{}}){const id=el.dataset.id,d=el.dataset.d;
  if(a==='logout'){await sb.auth.signOut();location.reload()}}
 document.addEventListener('click',async ev=>{if(ev.target.closest('a'))return;const el=ev.target.closest('[data-a]');if(!el||!db)return;try{await (W4.has(el.dataset.a)?clickB:clickA)(el.dataset.a,el)}catch(x){toast(msg(x))}});
 function fillMe(){const s=$('#me');$('#meWrap').hidden=!cfg;if(!cfg)return;s.innerHTML='<option value="">—</option>'+mems().map(m=>`<option value="${esc(m.id)}"${m.id===me?' selected':''}>${esc(m.name)}</option>`).join('')}
+document.addEventListener('change',ev=>{const el=ev.target.closest('select[data-a="dswap"]');if(el&&db)clickB('dswap',el).catch(x=>toast(msg(x)))});
 $('#me').addEventListener('change',e=>{me=e.target.value;try{localStorage.setItem('hameau-me',me)}catch(_){}render()});
 function route(){const h=location.hash.slice(1);view=['calendrier','sondages','repas','corvees','stocks','sejours','trajets','decisions','documents','artisans','accueil'].includes(h)?h:'repas';render()}
 addEventListener('hashchange',route);route();
@@ -539,9 +559,9 @@ async function start(session){if(started)return;started=true;
   if(!mem(me)){const m=mems().find(x=>(x.email||'').toLowerCase()===email);if(m){me=m.id;try{localStorage.setItem('hameau-me',me)}catch(_){}}}
   fillMe();render();window.HameauNews?.init({sb,app:'vie',getMe:()=>me,mount:'#newsMount'})},e=>{loaded=true;clearTimeout(timer);status('Impossible de charger : '+msg(e));render()});
  const sub=(c,set)=>db.collection(c).onSnapshot(s=>{set(s.docs.map(d=>({id:d.id,...d.data()})));render()},e=>status('Impossible de charger : '+msg(e)));
- sub('vh_meals',v=>meals=v);sub('vh_shop',v=>shop=v);sub('vh_stays',v=>stays=v);sub('vh_dec',v=>decs=v);sub('vh_docs',v=>docs=v);sub('vh_pros',v=>pros=v);
- sub('vh_chores',v=>{chores=v;setTimeout(choreRemind,2500)});sub('vh_stock',v=>stock=v);sub('vh_rides',v=>rides=v);
- sub('ch_dispo',v=>dispo=v);sub('vh_polls',v=>polls=v);sub('vh_pollans',v=>pans=v);sub('ch_meet',v=>meets=v);sub('votes',v=>votes=v);sub('vote_ans',v=>vans=v);
+ sub('vh_meals',v=>meals=v);sub('vh_shop',v=>shop=v);sub('vh_stays',v=>{stays=v;syncSoon()});sub('vh_dec',v=>decs=v);sub('vh_docs',v=>docs=v);sub('vh_pros',v=>pros=v);
+ sub('vh_chores',v=>{chores=v;syncSoon()});sub('vh_choreduty',v=>{duties=v;syncSoon()});sub('vh_stock',v=>stock=v);sub('vh_rides',v=>rides=v);
+ sub('ch_dispo',v=>{dispo=v;syncSoon()});sub('vh_polls',v=>polls=v);sub('vh_pollans',v=>pans=v);sub('ch_meet',v=>meets=v);sub('votes',v=>votes=v);sub('vote_ans',v=>vans=v);
  db.doc('vh_conf/main').onSnapshot(s=>{vconf=s.exists?s.data():{};render()},()=>{})}
 
 if(!sb){loaded=true;$('#view').innerHTML='<section><h2>Site pas encore branché</h2><p>Renseigne l’adresse et la clé Supabase dans <code>config.js</code>.</p></section>'}
