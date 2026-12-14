@@ -206,6 +206,18 @@ async function shopPay(){const todo=shop.filter(x=>!x.done);
  for(const x of todo.filter(x=>ids.includes(x.id)))await db.collection('vh_shop').doc(x.id).set({...strip(x),done:true,doneAt:Date.now(),doneDate:today(),buyer:f.payer,exp:eid});
  toast(addExp?'Courses enregistrées et ajoutées aux comptes':'Articles cochés')}
 
+// ---------- Accès invités à La Scep
+const INV_URL='https://scep-sidi.github.io/la-scep/invite/';
+async function guestAdmin(){const v=$('#view');if(!v||$('#gadm'))return;v.insertAdjacentHTML('afterbegin','<section id="gadm"><p class="sub">Chargement des accès invités…</p></section>');
+ const {data,error}=await sb.rpc('guest_admin');const el=$('#gadm');if(!el)return;if(error||!data){el.innerHTML='<p class="sub">Accès invités indisponible pour l’instant.</p>';return}
+ const C=data.codes||[],G=data.guests||[];
+ el.innerHTML=`<div class="sh"><h2>Accès invités à La Scep</h2><button class="pri" data-a="gcode">+ Créer un code</button></div>
+ <p class="sub">Un invité va sur <a href="${INV_URL}" target="_blank" rel="noopener">${INV_URL.replace('https://','')}</a>, entre le code et son prénom. Il voit la fiche d’accueil, les photos, les tâches, le plan et les courses ; il peut cocher des cases, ajouter des courses et des photos. Il ne voit ni les comptes, ni les documents, ni les adresses e-mail. Un code sert pendant 30 jours ; l’accès reste ouvert jusqu’à ce qu’on le retire.</p>
+ ${C.length?`<h3 class="g">Codes en cours</h3><ul class="rows">${C.map(c=>`<li class="rw"><span><b class="num" style="font-size:22px;letter-spacing:.15em">${esc(c.code)}</b>${c.label?' · '+esc(c.label):''}<span class="sub"> · créé par ${esc(nm(c.by))} · ${c.used} entrée${c.used>1?'s':''} · jusqu’au ${esc(new Date(c.expires).toLocaleDateString('fr-FR',{day:'numeric',month:'long'}))}</span></span><span class="act"><button class="ghost" data-a="gshare" data-id="${esc(c.code)}">Partager</button><button class="ghost" data-a="gdel" data-id="${esc(c.code)}">Supprimer</button></span></li>`).join('')}</ul>`:''}
+ ${G.length?`<h3 class="g">Invités</h3><ul class="rows">${G.map(g=>`<li class="rw"><span><b>${esc(g.name)}</b><span class="sub"> · invité par ${esc(nm(g.by))} · depuis le ${esc(new Date(g.at).toLocaleDateString('fr-FR',{day:'numeric',month:'short'}))}${g.active?'':' · <b>accès retiré</b>'}</span></span><button class="ghost" data-a="gset" data-id="${esc(g.id)}" data-k="${g.active?'0':'1'}">${g.active?'Retirer l’accès':'Rendre l’accès'}</button></li>`).join('')}</ul>`:'<p class="empty">Aucun invité pour l’instant.</p>'}`}
+async function gShare(code){const t=`Bienvenue au hameau ! Pour voir les photos du chantier, ce qui avance et la liste de courses : ${INV_URL} · ton code : ${code}`;
+ if(navigator.share){try{await navigator.share({title:'La Scep',text:t});return}catch(_){}}
+ try{await navigator.clipboard.writeText(t);toast('Message copié : colle-le dans un SMS ou un message')}catch(_){await ask('Message à envoyer',`<p class="t">${esc(t)}</p>`,'OK')}}
 // ---------- Sondages rapides
 let polls=[],pans=[];
 function vPolls(){const l=[...polls].sort((a,b)=>(a.closed?1:0)-(b.closed?1:0)||(b.at||0)-(a.at||0));
@@ -400,6 +412,10 @@ async function wNewLink(){if(!await ask('Changer le lien ?','<p>L’ancien lien 
 
 async function clickB(a,el){const id=el.dataset.id;
  if(a==='chnew')return choreForm(null);if(a==='chedit')return choreForm(chores.find(x=>x.id===id));
+ if(a==='gcode'){const f=await formAsk('Nouveau code invité','<label>Pour qui ? (facultatif)<input name="l" maxlength="60" placeholder="Julie et Marc, cousins de Tom…"></label>','Créer le code');if(!f)return;const {data,error}=await sb.rpc('guest_code_new',{p_by:me||'',p_label:(f.l||'').trim()});if(error)return toast('Impossible : '+error.message);$('#gadm')?.remove();await guestAdmin();if(await ask('Code invité : '+data,`<p style="font-size:34px;font-weight:800;letter-spacing:.2em;text-align:center;margin:8px 0">${esc(data)}</p><p class="sub">À donner à ton invité avec le lien ${esc(INV_URL)}. Le code sert pendant 30 jours.</p>`,'Partager'))gShare(data);return}
+ if(a==='gshare')return gShare(id);
+ if(a==='gdel'){if(!await ask('Supprimer ce code ?','<p>Plus personne ne pourra entrer avec. Les invités déjà entrés gardent leur accès.</p>','Supprimer'))return;await sb.rpc('guest_code_del',{p_code:id});$('#gadm')?.remove();return guestAdmin()}
+ if(a==='gset'){const on=el.dataset.k==='1';if(!on&&!await ask('Retirer l’accès ?','<p>L’invité ne pourra plus rien voir ni modifier. Tu pourras lui rendre l’accès plus tard.</p>','Retirer'))return;await sb.rpc('guest_set',{p_user:id,p_active:on});$('#gadm')?.remove();return guestAdmin()}
  if(a==='pollnew')return pollForm();
  if(a==='pollans'){if(!mem(me))return toast('Choisis ton prénom en haut');const p=polls.find(x=>x.id===id),i=+el.dataset.i,k=id+'_'+me,m=pans.find(x=>x.id===k);let ch=[...(m?.ch||[])];ch=ch.includes(i)?ch.filter(x=>x!==i):(p.multi?[...ch,i]:[i]);if(!ch.length)return db.collection('vh_pollans').doc(k).delete();return db.collection('vh_pollans').doc(k).set({poll:id,person:me,ch,at:Date.now()})}
  if(a==='pollclose'){const p=polls.find(x=>x.id===id);return db.collection('vh_polls').doc(id).set({...strip(p),closed:!p.closed})}
@@ -417,7 +433,7 @@ async function clickB(a,el){const id=el.dataset.id;
  if(a==='rdjoin'||a==='rdleave'){const r=rides.find(x=>x.id===id);if(!mem(me))return toast('Choisis ton prénom en haut');const p=new Set(r.pass||[]);if(a==='rdjoin'){if(p.size>=(+r.seats||0))return toast('Plus de place');p.add(me)}else p.delete(me);return db.collection('vh_rides').doc(id).set({...strip(r),pass:[...p]})}
  if(a==='wcopy'){try{await navigator.clipboard.writeText(location.origin+'/vie-hameau/accueil.html#'+wTok());toast('Lien copié')}catch(_){toast('Sélectionne le lien et copie-le')}return}
  if(a==='wnew')return wNewLink()}
-const W4=new Set(['pollnew','pollans','pollclose','polldel','calset','calw','chck','chnew','chedit','chdone','chskip','stnew','stedit','st+','st-','stset','rdnew','rdedit','rdjoin','rdleave','wcopy','wnew']);
+const W4=new Set(['gcode','gshare','gdel','gset','pollnew','pollans','pollclose','polldel','calset','calw','chck','chnew','chedit','chdone','chskip','stnew','stedit','st+','st-','stset','rdnew','rdedit','rdjoin','rdleave','wcopy','wnew']);
 function descr4(c,p,n){const who=mem(me)?nm(me):'Quelqu’un',U='/vie-hameau/#';
  if(c==='vh_chores'&&n){if(!p)return {group:'Corvées',text:`${who} a créé la corvée « ${n.name} » (${(FREQ[n.freq]||'').toLowerCase()}) · premier tour : ${lotName(curLot(n))}`,url:U+'corvees'};
   if(JSON.stringify(n.last)!==JSON.stringify(p.last)&&n.last)return {group:'Corvées',text:`${lotName(n.last.lot)} a fait « ${n.name} » ✓ · prochain tour : ${lotName(curLot(n))} (${fd(n.due,{weekday:'long',day:'numeric',month:'long'})})`,url:U+'corvees'};
@@ -435,7 +451,7 @@ function render(){$$('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===v
  const fl={calendrier:'+ Séjour',sondages:'+ Sondage',repas:'+ Courses',sejours:'+ Séjour',decisions:'+ Décision',documents:'+ Document',artisans:'+ Artisan',corvees:'+ Corvée',stocks:'+ Article',trajets:'+ Trajet'}[view];$('#fab').hidden=!fl||!db;if(fl)$('#fab').textContent=fl;
  if(!loaded){$('#view').innerHTML='<p class="empty">Chargement…</p>';return}if(!db)return;
  if($('#cf').open)return;if(view==='accueil'&&wDirty&&$('#wf'))return;
- ({calendrier:vCal,sondages:vPolls,repas:vRepas,sejours:vSejours,decisions:vDecisions,documents:vDocs,artisans:vPros,corvees:vCorvees,stocks:vStocks,trajets:vTrajets,accueil:vAccueil})[view]()}
+ ({calendrier:vCal,sondages:vPolls,repas:vRepas,sejours:vSejours,decisions:vDecisions,documents:vDocs,artisans:vPros,corvees:vCorvees,stocks:vStocks,trajets:vTrajets,accueil:()=>{vAccueil();guestAdmin()}})[view]()}
 window.SCEP_ADD={sondage:()=>pollForm(),presence:()=>calSet(today()),courses:()=>clickA('shopadd'),corvee:()=>choreForm(null),sejour:()=>stayForm(null),document:()=>docForm(null),trajet:()=>rideForm(null)};
 $('#fab').onclick=()=>{const f={repas:()=>clickA('shopadd'),sejours:()=>stayForm(null),decisions:()=>clickA('decnew'),documents:()=>docForm(null),artisans:()=>proForm(null),corvees:()=>choreForm(null),stocks:()=>stockForm(null),trajets:()=>rideForm(null)}[view];f&&Promise.resolve(f()).catch(x=>toast(msg(x)))};
 async function clickA(a,el={dataset:{}}){const id=el.dataset.id,d=el.dataset.d;
