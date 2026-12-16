@@ -129,6 +129,8 @@ input[type=search]{margin-top:10px}
 .slide{position:fixed;inset:0;z-index:100;background:#111;color:#fff;display:grid;grid-template-rows:minmax(0,1fr) auto}.slide .sf{display:flex;align-items:center;justify-content:center;min-height:0;padding:8px}.slide .sf img{max-width:100%;max-height:100%;object-fit:contain}.slide .st{font-size:28px;font-weight:700;padding:24px;text-align:center}
 .slide .sc{padding:10px 64px 18px;text-align:center}.slide .sc span{display:block;opacity:.75;font-size:14px}.slide .sc p{margin:6px auto 0;max-width:40em}.slide .sc small{display:block;opacity:.6;margin-top:6px}
 .slide button{position:absolute;background:rgba(255,255,255,.16);color:#fff;border:0;border-radius:24px;width:48px;height:48px;min-height:0;padding:0;font-size:26px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center}.slide .sx{top:12px;right:12px}.slide .sa{top:12px;left:12px;font-size:16px}.slide .sp{left:10px;top:42%}.slide .sn{right:10px;top:42%}.slide button:disabled{opacity:.2}
+
+.book{list-style:none;margin:0;padding:0;display:grid;gap:12px}.book li{border:1px solid var(--line);border-radius:14px;padding:14px 16px;display:grid;gap:8px}.book p{margin:0;white-space:pre-wrap;font-family:Georgia,'Times New Roman',serif;font-size:18px;line-height:1.5}.book .bkph{width:min(320px,100%)}.book .link{justify-self:start}
 @media(max-width:520px){.hist .hm{grid-template-columns:1fr;gap:2px}.slide .sc{padding:10px 16px 18px}}
 @media(max-width:600px){.decs li{grid-template-columns:minmax(0,1fr) auto}.decs .dt{grid-column:1/-1}}
 .chores,.rides,.stock{list-style:none;margin:0;padding:0;display:grid;gap:10px}.chores>li,.rides>li{border:1px solid var(--line);border-radius:12px;padding:12px;display:grid;gap:6px}.chores p,.rides p{margin:0}
@@ -152,7 +154,7 @@ i.dort{background:var(--ok);color:#fff}i.la{background:color-mix(in srgb,var(--o
 @media(max-width:520px){.popts li{grid-template-columns:1fr}.popts li .sub{grid-column:1}}
 </style></head><body>
 <header><div class="wrap"><div class="top"><h1>La vie du hameau</h1><div class="tr"><span id="newsMount"></span><a href="https://scep-sidi.github.io/comptes-hameau/">Les comptes →</a><a href="https://scep-sidi.github.io/chantier-hameau/">Le chantier →</a><label class="mesel" id="meWrap" hidden>Je suis <select id="me"></select></label></div></div>
-<nav><a href="#repas" data-v="repas">Repas et courses</a><a href="#corvees" data-v="corvees">Corvées</a><a href="#stocks" data-v="stocks">Stocks</a><a href="#sejours" data-v="sejours">Séjours</a><a href="#trajets" data-v="trajets">Covoiturage</a><a href="#decisions" data-v="decisions">Décisions</a><a href="#histoire" data-v="histoire">Histoire</a><a href="#documents" data-v="documents">Documents</a><a href="#artisans" data-v="artisans">Artisans</a><a href="#accueil" data-v="accueil">Accueil invités</a></nav></div></header>
+<nav><a href="#repas" data-v="repas">Repas et courses</a><a href="#corvees" data-v="corvees">Corvées</a><a href="#stocks" data-v="stocks">Stocks</a><a href="#sejours" data-v="sejours">Séjours</a><a href="#trajets" data-v="trajets">Covoiturage</a><a href="#decisions" data-v="decisions">Décisions</a><a href="#histoire" data-v="histoire">Histoire</a><a href="#livre" data-v="livre">Livre d’or</a><a href="#documents" data-v="documents">Documents</a><a href="#artisans" data-v="artisans">Artisans</a><a href="#accueil" data-v="accueil">Accueil invités</a></nav></div></header>
 <p id="status"></p>
 <main class="wrap" id="view"><p class="empty">Chargement…</p></main>
 <button id="fab" hidden>+</button>
@@ -176,7 +178,7 @@ const cents=v=>{const x=parseFloat(String(v??'').replace(/\s|€/g,'').replace('
 const nid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const strip=o=>{const {id,...r}=o;return r};
 let sb=null,db=null,cfg=null,loaded=false,view='repas',me='';
-let meals=[],shop=[],stays=[],vconf={},decs=[],meets=[],votes=[],vans=[],docs=[],pros=[],dispo=[],hist=[];
+let meals=[],shop=[],stays=[],vconf={},decs=[],meets=[],votes=[],vans=[],docs=[],pros=[],dispo=[],hist=[],book=[];
 let decQ='',docCat='',proQ='';
 try{me=localStorage.getItem('hameau-me')||''}catch(e){}
 const mems=()=>cfg?.members||[],mem=id=>mems().find(m=>m.id===id),nm=id=>mem(id)?.name||'?',names=a=>(a||[]).map(nm).join(', ');
@@ -383,6 +385,14 @@ async function histForm(x){const n=!x;x=x||{date:today(),photos:[]};
  const fs=[...(f.file||[])];let k=0;for(let file of fs){toast('Envoi de la photo '+(++k)+'/'+fs.length+'…');file=await shrink(file);const path=`histoire/${(f.date||today()).slice(0,4)}/${crypto.randomUUID()}.${file.type==='image/webp'?'webp':'jpg'}`;const {error}=await sb.storage.from('tickets').upload(path,file,{contentType:file.type||'image/jpeg'});if(error)throw error;ph.push(path)}
  await ref.set({...(n?{}:strip(x)),title:f.title.trim(),date:f.date||today(),text:f.text.trim(),photos:ph,by:x.by||me||'',at:x.at||Date.now()});toast(n?'Moment ajouté à l’histoire':'Moment mis à jour')}
 
+// ---------- Livre d’or
+function vBook(){const L=[...book].sort((a,b)=>(+b.at||0)-(+a.at||0)),dt=a=>new Date(+a).toLocaleDateString('fr-FR',{day:'numeric',month:'long',year:'numeric'});
+ let h=`<section><div class="sh"><h2>Livre d’or</h2><button class="pri" data-a="booknew">+ Message</button></div><p class="sub">Les mots laissés par les invités depuis leur espace, et les vôtres : un souvenir, un merci, une anecdote du chantier.</p></section>`;
+ h+=L.length?`<section><ul class="book">${L.map(x=>`<li>${x.text?`<p>${esc(x.text)}</p>`:''}${x.photo?`<button class="hth bkph" data-a="bookph" data-id="${esc(x.id)}" aria-label="Voir la photo"><img data-sp="${esc(x.photo)}" alt="" loading="lazy"></button>`:''}<small class="sub">— ${esc(x.guest?(x.name||'')+' (invité)':(nm(x.by)||x.name||''))}, le ${esc(dt(x.at))}</small>${mem(me)?`<button class="link" data-a="bookdel" data-id="${esc(x.id)}">Supprimer</button>`:''}</li>`).join('')}</ul></section>`:`<section><p class="empty">Le livre d’or est encore vide. Les invités peuvent y écrire depuis leur espace, et vous aussi avec « + Message ».</p></section>`;
+ $('#view').innerHTML=h;signAll($('#view')).catch(()=>{})}
+async function bookForm(){const f=await formAsk('Écrire dans le livre d’or',`<label>Ton message<textarea name="text" rows="5" maxlength="1000" placeholder="Un souvenir, un merci…"></textarea></label>`,'Signer');if(!f||!f.text.trim())return;
+ await db.collection('vh_book').doc(nid()).set({name:nm(me),text:f.text.trim(),by:me||'',member:true,at:Date.now()});toast('Message ajouté au livre d’or')}
+
 // ---------- Documents
 const DCATS=['Actes et copropriété','Assurances','Devis et factures','Plans et techniques','Administratif','Autre'];
 let issues=[];
@@ -563,12 +573,12 @@ function descr4(c,p,n){const who=mem(me)?nm(me):'Quelqu’un',U='/vie-hameau/#';
 
 // ---------- Rendu, clics
 function render(){$$('nav a').forEach(a=>a.classList.toggle('on',a.dataset.v===view));
- const fl={calendrier:'+ Séjour',sondages:'+ Sondage',repas:'+ Courses',sejours:'+ Séjour',decisions:'+ Décision',histoire:'+ Moment',documents:'+ Document',problemes:'+ Problème',artisans:'+ Artisan',corvees:'+ Corvée',stocks:'+ Article',trajets:'+ Trajet'}[view];$('#fab').hidden=!fl||!db;if(fl)$('#fab').textContent=fl;
+ const fl={calendrier:'+ Séjour',sondages:'+ Sondage',repas:'+ Courses',sejours:'+ Séjour',decisions:'+ Décision',histoire:'+ Moment',livre:'+ Message',documents:'+ Document',problemes:'+ Problème',artisans:'+ Artisan',corvees:'+ Corvée',stocks:'+ Article',trajets:'+ Trajet'}[view];$('#fab').hidden=!fl||!db;if(fl)$('#fab').textContent=fl;
  if(!loaded){$('#view').innerHTML='<p class="empty">Chargement…</p>';return}if(!db)return;
  if($('#cf').open)return;if(view==='accueil'&&wDirty&&$('#wf'))return;
- ({calendrier:vCal,sondages:vPolls,repas:vRepas,sejours:vSejours,decisions:vDecisions,histoire:vHist,documents:vDocs,problemes:vIssues,artisans:vPros,corvees:vCorvees,stocks:vStocks,trajets:vTrajets,accueil:()=>{vAccueil();guestAdmin()}})[view]()}
+ ({calendrier:vCal,sondages:vPolls,repas:vRepas,sejours:vSejours,decisions:vDecisions,histoire:vHist,livre:vBook,documents:vDocs,problemes:vIssues,artisans:vPros,corvees:vCorvees,stocks:vStocks,trajets:vTrajets,accueil:()=>{vAccueil();guestAdmin()}})[view]()}
 window.SCEP_ADD={act:o=>{if(o&&o.a==='pollans')return clickB('pollans',{dataset:{id:o.id,i:String(o.i)}}).catch(x=>toast(msg(x)))},weekend:o=>weSet(o).catch(x=>toast(msg(x))),sondage:()=>pollForm(),presence:()=>calSet(today()),courses:()=>clickA('shopadd'),corvee:()=>choreForm(null),sejour:()=>stayForm(null),document:()=>docForm(null),probleme:()=>issForm(null),trajet:()=>rideForm(null),decision:()=>decForm(null),moment:()=>histForm(null)};
-$('#fab').onclick=()=>{const f={calendrier:()=>stayForm(null),sondages:()=>pollForm(),repas:()=>clickA('shopadd'),sejours:()=>stayForm(null),decisions:()=>decForm(null),histoire:()=>histForm(null),documents:()=>docForm(null),problemes:()=>issForm(null),artisans:()=>proForm(null),corvees:()=>choreForm(null),stocks:()=>stockForm(null),trajets:()=>rideForm(null)}[view];f&&Promise.resolve(f()).catch(x=>toast(msg(x)))};
+$('#fab').onclick=()=>{const f={calendrier:()=>stayForm(null),sondages:()=>pollForm(),repas:()=>clickA('shopadd'),sejours:()=>stayForm(null),decisions:()=>decForm(null),histoire:()=>histForm(null),livre:()=>bookForm(),documents:()=>docForm(null),problemes:()=>issForm(null),artisans:()=>proForm(null),corvees:()=>choreForm(null),stocks:()=>stockForm(null),trajets:()=>rideForm(null)}[view];f&&Promise.resolve(f()).catch(x=>toast(msg(x)))};
 async function clickA(a,el={dataset:{}}){const id=el.dataset.id,d=el.dataset.d;
  if(a==='issnew')return issForm(null);if(a==='issedit')return issForm(issues.find(x=>x.id===id));
  if(a==='issph'){const w=window.open('','_blank');const {data}=await sb.storage.from('tickets').createSignedUrl(el.dataset.p,600);if(!data){w&&w.close();return toast('Photo introuvable')}if(w)w.location=data.signedUrl;else location.href=data.signedUrl;return}
@@ -583,7 +593,8 @@ async function clickA(a,el={dataset:{}}){const id=el.dataset.id,d=el.dataset.d;
  if(a==='beds'){const f=await formAsk('Couchages au hameau',`<label>Nombre de couchages disponibles<input name="beds" inputmode="numeric" value="${esc(beds()||'')}"></label>`,'Enregistrer');if(!f)return;return db.doc('vh_conf/main').set({...vconf,beds:Math.max(0,parseInt(f.beds)||0)})}
  if(a==='staynew')return stayForm(null);
  if(a==='stayedit')return stayForm(stays.find(x=>x.id===id));
- if(a==='decnew')return decForm(null);if(a==='decedit')return decForm(decs.find(x=>x.id===id));if(a==='histnew')return histForm(null);if(a==='histedit')return histForm(hist.find(x=>x.id===id));if(a==='histshow')return showHist(id,el.dataset.i);
+ if(a==='decnew')return decForm(null);if(a==='decedit')return decForm(decs.find(x=>x.id===id));if(a==='histnew')return histForm(null);if(a==='booknew')return bookForm();if(a==='bookph'){const x=book.find(b=>b.id===id),u=x&&SU.get(x.photo)?.u;if(u)window.open(u,'_blank','noopener');return}
+ if(a==='bookdel'){const x=book.find(b=>b.id===id);if(!x)return;if(await ask('Supprimer ce message ?',`<p>Le message de ${esc(x.guest?x.name:(nm(x.by)||x.name||''))} sera retiré du livre d’or.</p>`,'Supprimer'))await db.collection('vh_book').doc(id).delete();return}if(a==='histedit')return histForm(hist.find(x=>x.id===id));if(a==='histshow')return showHist(id,el.dataset.i);
  if(a==='poll2dec'){const p=polls.find(x=>x.id===id);if(!p)return;const A=pans.filter(x=>x.poll===p.id),c=p.opts.map((o,i)=>A.filter(x=>(x.ch||[]).includes(i)).length),mx=Math.max(0,...c),w=p.opts.filter((o,i)=>mx&&c[i]===mx);return decForm(null,{text:`${p.q} → ${w.join(' / ')||'?'}`,src:'Sondage',ref:{c:'vh_polls',id:p.id}})}
  if(a==='decdel'){if(await ask('Supprimer cette décision ?','<p>Elle sera retirée du tableau.</p>','Supprimer'))return db.collection('vh_dec').doc(id).delete();return}
  if(a==='doccat'){docCat=el.dataset.k;return render()}
@@ -597,7 +608,7 @@ document.addEventListener('click',async ev=>{if(ev.target.closest('a'))return;co
 function fillMe(){const s=$('#me');$('#meWrap').hidden=!cfg;if(!cfg)return;s.innerHTML='<option value="">—</option>'+mems().map(m=>`<option value="${esc(m.id)}"${m.id===me?' selected':''}>${esc(m.name)}</option>`).join('')}
 document.addEventListener('change',ev=>{const el=ev.target.closest('select[data-a="dswap"]');if(el&&db)clickB('dswap',el).catch(x=>toast(msg(x)))});
 $('#me').addEventListener('change',e=>{me=e.target.value;try{localStorage.setItem('hameau-me',me)}catch(_){}render()});
-function route(){const h=location.hash.slice(1);view=['calendrier','sondages','repas','corvees','stocks','sejours','trajets','decisions','histoire','documents','artisans','accueil','problemes'].includes(h)?h:'repas';render()}
+function route(){const h=location.hash.slice(1);view=['calendrier','sondages','repas','corvees','stocks','sejours','trajets','decisions','histoire','livre','documents','artisans','accueil','problemes'].includes(h)?h:'repas';render()}
 addEventListener('hashchange',route);route();
 
 const CFG=window.HAMEAU||{};
@@ -609,6 +620,7 @@ function descr(c,p,n){const who=mem(me)?nm(me):'Quelqu’un',U='/vie-hameau/#';
  if(c==='vh_stays'&&n&&p&&(+p.guests||0)!==(+n.guests||0))return {group:'Séjours',text:`${nm(n.person)} vient finalement ${+n.guests?`avec ${n.guests} invité${n.guests>1?'s':''}`:'sans invité'} (du ${fd(n.from,{day:'numeric',month:'long'})} au ${fd(n.to,{day:'numeric',month:'long'})})`,url:U+'sejours'};
  if(c==='vh_stays'&&n&&!p)return {group:'Séjours',text:`${nm(n.person)} sera au hameau du ${fd(n.from,{weekday:'long',day:'numeric',month:'long'})} au ${fd(n.to,{weekday:'long',day:'numeric',month:'long'})}${+n.guests?` avec ${n.guests} invité${n.guests>1?'s':''}`:''}`,url:U+'sejours'};
  if(c==='vh_dec'&&n&&p&&n.old&&!p.old)return {group:'Décisions',text:`Plus d’actualité : ${n.text.slice(0,140)}`,url:U+'decisions'};
+ if(c==='vh_book'&&n&&!p&&!n.guest)return {group:'Livre d’or',text:`${who} a écrit dans le livre d’or : « ${(n.text||'').slice(0,80)}${(n.text||'').length>80?'…':''} »`,url:U+'livre'};
  if(c==='vh_hist'&&n&&!p)return {group:'Histoire',text:`${who} a ajouté un moment à l’histoire du hameau : « ${n.title} »${(n.photos||[]).length?` (${n.photos.length} photo${n.photos.length>1?'s':''})`:''}`,url:U+'histoire'};
  if(c==='vh_dec'&&n&&!p)return {group:'Décisions',text:`Décision ajoutée : ${n.text.slice(0,140)}`,url:U+'decisions'};
  if(c==='vh_issues'&&n){if(!p)return {group:'Problèmes',text:`${n.urg==='urgent'?'⚠️ Urgent · ':''}${who} signale : ${n.title}${n.where?' ('+n.where+')':''}`,url:U+'problemes'};if(n.status==='taken'&&p.status!=='taken')return {group:'Problèmes',text:`${nm(n.taker)} s’occupe de « ${n.title} »`,url:U+'problemes'};if(n.status==='fixed'&&p.status!=='fixed')return {group:'Problèmes',text:`Réparé ✓ « ${n.title} » (${nm(n.fixedBy)})`,url:U+'problemes'};if(n.status==='open'&&p.status==='fixed')return {group:'Problèmes',text:`Le problème revient : ${n.title}`,url:U+'problemes'};return null}
@@ -662,7 +674,7 @@ async function start(session){if(started)return;started=true;
   if(!mem(me)){const m=mems().find(x=>(x.email||'').toLowerCase()===email);if(m){me=m.id;try{localStorage.setItem('hameau-me',me)}catch(_){}}}
   fillMe();render();window.HameauNews?.init({sb,app:'vie',getMe:()=>me,mount:'#newsMount'})},e=>{loaded=true;clearTimeout(timer);status('Impossible de charger : '+msg(e));render()});
  const sub=(c,set)=>db.collection(c).onSnapshot(s=>{set(s.docs.map(d=>({id:d.id,...d.data()})));render()},e=>status('Impossible de charger : '+msg(e)));
- sub('vh_meals',v=>meals=v);sub('vh_shop',v=>shop=v);sub('vh_stays',v=>{stays=v;syncSoon()});sub('vh_dec',v=>decs=v);sub('vh_docs',v=>docs=v);sub('vh_issues',v=>issues=v);sub('vh_pros',v=>pros=v);sub('vh_hist',v=>hist=v);
+ sub('vh_meals',v=>meals=v);sub('vh_shop',v=>shop=v);sub('vh_stays',v=>{stays=v;syncSoon()});sub('vh_dec',v=>decs=v);sub('vh_docs',v=>docs=v);sub('vh_issues',v=>issues=v);sub('vh_pros',v=>pros=v);sub('vh_hist',v=>hist=v);sub('vh_book',v=>book=v);
  sub('vh_chores',v=>{chores=v;syncSoon()});sub('vh_choreduty',v=>{duties=v;syncSoon()});sub('vh_stock',v=>stock=v);sub('vh_rides',v=>rides=v);
  sub('ch_dispo',v=>{dispo=v;syncSoon()});sub('vh_polls',v=>polls=v);sub('vh_pollans',v=>pans=v);sub('ch_meet',v=>meets=v);sub('votes',v=>votes=v);sub('vote_ans',v=>vans=v);
  db.doc('vh_conf/main').onSnapshot(s=>{vconf=s.exists?s.data():{};render()},()=>{})}
