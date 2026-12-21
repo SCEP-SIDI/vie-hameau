@@ -163,6 +163,7 @@ i.dort{background:var(--ok);color:#fff}i.la{background:color-mix(in srgb,var(--o
 .meals>li.emp{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 12px;opacity:.6;min-height:0}.meals>li.emp b{font-weight:500;font-size:14px}.meals>li.emp b::first-letter{text-transform:uppercase}
 .vit{display:flex;gap:12px;align-items:flex-start;margin:10px 0;padding:12px;border:1px solid var(--line);border-radius:12px}.vit img{width:96px;height:72px;object-fit:cover;border-radius:8px;flex:none}
 .vanim .pbar i{animation:vbar .8s cubic-bezier(.2,.8,.2,1)}@keyframes vbar{from{width:0}}
+.pc i{transition:transform .18s cubic-bezier(.2,1.5,.4,1)}.pc:active i{transform:scale(.9)}.pc{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
 </style></head><body>
 <header><div class="wrap"><div class="top"><h1>La vie du hameau</h1><div class="tr"><span id="newsMount"></span><a href="https://scep-sidi.github.io/comptes-hameau/">Les comptes →</a><a href="https://scep-sidi.github.io/chantier-hameau/">Le chantier →</a><label class="mesel" id="meWrap" hidden>Je suis <select id="me"></select></label></div></div>
 <nav><a href="#repas" data-v="repas">Repas et courses</a><a href="#corvees" data-v="corvees">Corvées</a><a href="#stocks" data-v="stocks">Stocks</a><a href="#sejours" data-v="sejours">Séjours</a><a href="#trajets" data-v="trajets">Covoiturage</a><a href="#decisions" data-v="decisions">Décisions</a><a href="#histoire" data-v="histoire">Histoire</a><a href="#livre" data-v="livre">Livre d’or</a><a href="#documents" data-v="documents">Documents</a><a href="#artisans" data-v="artisans">Artisans</a><a href="#accueil" data-v="accueil">Accueil invités</a></nav></div></header>
@@ -278,10 +279,11 @@ let calW='',calM='';
 const monOf=d=>{const x=pd(d),w=(x.getDay()+6)%7;return addD(d,-w)};
 const stayOn=(p,d)=>stays.find(x=>x.person===p&&x.from<=d&&(x.to||x.from)>=d);
 const dspOf=(p,d)=>dispo.find(x=>x.id===p+'_'+d);
-function calCell(p,d){const st=stayOn(p,d),ds=dspOf(p,d),o=[];
+function calCell(p,d){if(p===me&&d in calPend){const v=calPend[d],ds=dspOf(p,d),L={la:['Là','la'],dort:['Dort','dort'],peut:['Peut-être','peut'],non:['Absent','non']};return v?[L[v],...(ds?.work&&v!=='non'?[['Chantier','work']]:[])]:[]}const st=stayOn(p,d),ds=dspOf(p,d),o=[];
  if(st)o.push(['Dort'+(+st.guests?' +'+st.guests:''),'dort']);else if(ds?.state==='oui')o.push(['Là','la']);else if(ds?.state==='peut')o.push(['Peut-être','peut']);else if(ds?.state==='non')o.push(['Absent','non']);
  if(ds?.work&&ds?.state!=='non')o.push(['Chantier','work']);return o}
 let calD='',calOpen=false;
+{let lpT=null;document.addEventListener('pointerdown',e=>{const b=e.target.closest&&e.target.closest('[data-a=calset]');if(!b)return;clearTimeout(lpT);lpT=setTimeout(()=>{b.dataset.lp=1;window.scepBuzz&&scepBuzz(14);calSet(b.dataset.d)},520)});['pointerup','pointercancel','pointermove'].forEach(k=>document.addEventListener(k,e=>{if(k==='pointermove'&&Math.abs(e.movementX)+Math.abs(e.movementY)<3)return;clearTimeout(lpT)}));document.addEventListener('contextmenu',e=>{if(e.target.closest&&e.target.closest('[data-a=calset]'))e.preventDefault()})}
 document.addEventListener('toggle',e=>{if(e.target.id==='mdet')calOpen=e.target.open},true);
 function vCal(){if(!calW)calW=monOf(today());const days=[...Array(7)].map((_,i)=>addD(calW,i)),B=beds(),ms=mems();
  const tot=d=>{const pr=new Set(),g=stays.filter(x=>x.from<=d&&(x.to||x.from)>=d);for(const x of g)pr.add(x.person);for(const x of dispo)if(x.date===d&&x.state==='oui')pr.add(x.person);const gg=gOn(d).length;return {n:[...pr].filter(mem).length,g:g.reduce((a,x)=>a+(+x.guests||0),0)+gg,sl:g.length+g.reduce((a,x)=>a+(+x.guests||0),0)+gg,w:dispo.filter(x=>x.date===d&&x.work&&x.state!=='non').length}};
@@ -290,7 +292,7 @@ function vCal(){if(!calW)calW=monOf(today());const days=[...Array(7)].map((_,i)=
  let hm=`<section class="mcal"><div class="mh"><h2>${esc(mlab.charAt(0).toUpperCase()+mlab.slice(1))}</h2><span><button class="ghost" data-a="calm" data-n="-1" aria-label="Mois précédent">‹</button><button class="ghost" data-a="calm" data-n="1" aria-label="Mois suivant">›</button></span></div><div class="mg">${['L','M','M','J','V','S','D'].map(x=>`<span class="mhd">${x}</span>`).join('')}${mDays.map(d=>{const w=whoOn(d),gg=gOn(d).length,cw=chwe.some(x=>x.start<=d&&(x.end||x.start)>=d),inW=d>=calW&&d<=addD(calW,6);return `<button class="mc${d.slice(0,7)!==calM?' o':''}${d<today()?' past':''}${d===calD?' sel':''}${d===today()?' t':''}${cw?' w':''}${inW?' s':''}" data-a="calday" data-d="${d}" aria-label="${esc(fd(d))} : ${w.length+gg} personne${w.length+gg>1?'s':''}${cw?', week-end de chantier':''}"><b>${+d.slice(8)}</b><span>${w.slice(0,6).map(p=>`<i style="--c:${pcol(p)}"></i>`).join('')}${gg?'<i class="gi"></i>':''}${w.length>6?'<em>+</em>':''}</span></button>`}).join('')}</div>${(()=>{if(!calD)return `<p class="sub mleg"><span><i style="--c:var(--acc)"></i> une personne, à sa couleur</span><span><i class="gi"></i> un invité</span><span><i class="wsq"></i> week-end de chantier</span><br>Touche un jour pour voir qui est là.</p>`;const w=whoOn(calD),gg=gOn(calD),cw=chwe.find(x=>x.start<=calD&&(x.end||x.start)>=calD),ng=gg.length+stays.filter(x=>x.from<=calD&&(x.to||x.from)>=calD).reduce((a,x)=>a+(+x.guests||0),0);return `<div class="mday"><b>${esc(fd(calD,{weekday:'long',day:'numeric',month:'long'}))}</b><p>${w.length?w.map(p=>`<span class="mdp">${pdot(p)}${esc(nm(p))}</span>`).join(''):'<span class="sub">Personne de prévu.</span>'}${ng?`<span class="mdp"><i class="gi"></i>${ng} invité${ng>1?'s':''}</span>`:''}</p>${cw?`<p class="sub" style="margin:0">🛠️ Week-end de chantier${cw.title?' : '+esc(cw.title):''}</p>`:''}<button class="link" data-a="calwk">Voir et remplir la semaine ↓</button></div>`})()}</section>`;
  let h=`<section id="wkgrid"><div class="sh"><h2>Qui est là ?</h2><span class="act"><button class="ghost" data-a="beds">${B?B+' couchages':'Nombre de couchages'}</button><button class="pri" data-a="staynew">+ Séjour</button></span></div>
  <div class="wk2"><button class="ghost" data-a="calw" data-n="-7" aria-label="Semaine précédente">‹</button><button class="ghost" data-a="calw" data-n="0">Cette semaine</button><button class="ghost" data-a="calw" data-n="7" aria-label="Semaine suivante">›</button><b>${esc(fd(days[0],{day:'numeric',month:'short'}))} – ${esc(fd(days[6],{day:'numeric',month:'short'}))}</b></div>
- <p class="sub">Touche ta case pour dire si tu es là, si tu dors au hameau, si tu viens bosser sur le chantier, et avec combien d’invités.</p>
+ <p class="sub">Touche ta case pour changer : <b>Là</b>, puis <b>Dort</b>, puis <b>Peut-être</b>, puis <b>Absent</b>, puis vide. Appui long pour le chantier et les invités.</p>
  <div class="scroll"><table class="pcal"><thead><tr><th></th>${days.map(d=>`<th class="${d===today()?'today':''}">${esc(fd(d,{weekday:'short',day:'numeric'}))}</th>`).join('')}</tr></thead><tbody>
  ${ms.map(m=>`<tr${m.id===me?' class="me"':''}><th>${pdot(m.id)}${esc(m.name)}</th>${days.map(d=>{const c=calCell(m.id,d),mine=m.id===me;return `<td>${mine?`<button class="pc" data-a="calset" data-d="${d}" aria-label="${esc(fd(d))} : ${c.length?esc(c.map(x=>x[0]).join(', ')):'rien d’indiqué'}">`:'<span class="pc ro">'}${c.length?c.map(([t,k])=>`<i class="${k}">${esc(t)}</i>`).join(''):`<i class="vide">${mine?'+':'—'}</i>`}${mine?'</button>':'</span>'}</td>`}).join('')}</tr>`).join('')}
  ${[...new Map(gstays.filter(x=>x.from<=days[6]&&(x.to||x.from)>=days[0]).map(x=>[x.uid||x.name,x.name])).entries()].map(([u,n])=>`<tr class="gst"><th><i class="pd" style="--c:#9aa3a8"></i>${esc(n)} <small class="sub">invité</small></th>${days.map(d=>`<td><span class="pc ro">${gstays.some(x=>(x.uid||x.name)===u&&x.from<=d&&(x.to||x.from)>=d)?'<i class="dort">Dort</i>':'<i class="vide">—</i>'}</span></td>`).join('')}</tr>`).join('')}
@@ -307,6 +309,8 @@ async function calSet(d){if(!mem(me))return toast('Choisis ton prénom en haut')
  <label>Invités avec moi${st&&st.from!==st.to?' (pour tout le séjour du '+esc(fd(st.from))+' au '+esc(fd(st.to))+')':''}<input name="g" inputmode="numeric" value="${esc(st?.guests||0)}"></label>
  <p class="sub" style="margin:0">Pour plusieurs nuits d’affilée, utilise « + Séjour ».</p>`,'Enregistrer');
  if(!f)return;const s0=(document.querySelector('#cfX [name=s]:checked')||{}).value??cur,w=!!(f.w||[]).length,g=Math.max(0,parseInt(f.g)||0);
+ await calApply(d,s0,w,g);toast('C’est noté pour '+fd(d,{weekday:'long',day:'numeric'}))}
+async function calApply(d,s0,w,g){const st=stayOn(me,d),ds=dspOf(me,d);
  const k=me+'_'+d,dref=db.collection('ch_dispo').doc(k);
  const ds2=s0==='non'?'non':s0==='peut'?'peut':(s0==='la'||s0==='dort')?'oui':(w?'oui':'');
  if(ds2)await dref.set({...(ds?strip(ds):{}),person:me,date:d,state:ds2,work:w&&ds2!=='non',by:me||''});else if(ds)await dref.delete();
@@ -320,8 +324,12 @@ async function calSet(d){if(!mem(me))return toast('Choisis ton prénom en haut')
   if(a===d&&b===d)await db.collection('vh_stays').doc(st.id).delete();
   else if(a===d)await db.collection('vh_stays').doc(st.id).set({...strip(st),from:addD(d,1)});
   else if(b===d)await db.collection('vh_stays').doc(st.id).set({...strip(st),to:addD(d,-1)});
-  else{await db.collection('vh_stays').doc(st.id).set({...strip(st),to:addD(d,-1)});await db.collection('vh_stays').doc(nid()).set({...strip(st),from:addD(d,1),to:b,at:Date.now()})}}
- toast('C’est noté pour '+fd(d,{weekday:'long',day:'numeric'}))}
+  else{await db.collection('vh_stays').doc(st.id).set({...strip(st),to:addD(d,-1)});await db.collection('vh_stays').doc(nid()).set({...strip(st),from:addD(d,1),to:b,at:Date.now()})}}}
+// toucher sa case fait tourner : rien → Là → Dort → Peut-être → Pas là → rien ; appui long = tous les détails
+const CYC=['','la','dort','peut','non'],calPend={},calTim={};
+function calCur(d){if(d in calPend)return calPend[d];const st=stayOn(me,d),ds=dspOf(me,d);return st?'dort':ds?.state==='oui'?'la':ds?.state==='peut'?'peut':ds?.state==='non'?'non':''}
+function calTap(d){if(!mem(me))return toast('Choisis ton prénom en haut');const nx=CYC[(CYC.indexOf(calCur(d))+1)%CYC.length];calPend[d]=nx;window.scepBuzz&&scepBuzz(nx?8:[6,30,6]);render();clearTimeout(calTim[d]);
+ calTim[d]=setTimeout(async()=>{const s0=calPend[d],ds=dspOf(me,d),st=stayOn(me,d);try{await calApply(d,s0,!!ds?.work&&s0!=='non'&&s0!=='',st?.guests||0)}catch(x){toast('Enregistrement impossible : '+(x.message||x))}setTimeout(()=>{if(calPend[d]===s0)delete calPend[d];render()},1500)},900)}
 
 // ---------- Séjours
 const beds=()=>+vconf.beds||0;
@@ -578,7 +586,7 @@ async function clickB(a,el){const id=el.dataset.id;
  if(a==='polltxt'){if(!mem(me))return toast('Choisis ton prénom en haut');const k=id+'_'+me,m=pans.find(x=>x.id===k),tx=($('#ptx-'+CSS.escape(id))?.value||'').trim(),ch=m?.ch||[];if(!tx&&!ch.length){if(m)await db.collection('vh_pollans').doc(k).delete();return toast('Réponse retirée')}await db.collection('vh_pollans').doc(k).set({poll:id,person:me,ch,...(tx?{txt:tx}:{}),at:Date.now()});return toast(m?.txt?'Réponse modifiée':'Réponse envoyée')}
  if(a==='pollclose'){const p=polls.find(x=>x.id===id);return db.collection('vh_polls').doc(id).set({...strip(p),closed:!p.closed})}
  if(a==='polldel'){const p=polls.find(x=>x.id===id);if(!await ask('Supprimer ce sondage ?',`<p>« ${esc(p.q)} » et toutes les réponses seront effacés.</p>`,'Supprimer'))return;for(const x of pans.filter(y=>y.poll===id))await db.collection('vh_pollans').doc(x.id).delete();return db.collection('vh_polls').doc(id).delete()}
- if(a==='calset')return calSet(el.dataset.d);
+ if(a==='calset'){if(el.dataset.lp){delete el.dataset.lp;return}return calTap(el.dataset.d)}
  if(a==='calm'){const [y,m]=(calM||today().slice(0,7)).split('-').map(Number),d=new Date(y,m-1+(+el.dataset.n),1);calM=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');return render()}
  if(a==='calday'){const d0=el.dataset.d;calW=monOf(d0);calM=d0.slice(0,7);calD=d0;render();return}
  if(a==='calwk'){document.getElementById('wkgrid')?.scrollIntoView({behavior:'smooth',block:'start'});return}
